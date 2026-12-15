@@ -1,0 +1,93 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../src/ImportRunner.php';
+
+function importOptions(array $arguments): array
+{
+    $options = [];
+    while ($arguments !== []) {
+        [$name, $value] = array_pad(explode('=', array_shift($arguments), 2), 2, null);
+        if (array_key_exists($name, $options)) {
+            throw new InvalidArgumentException("Option {$name} must appear only once.");
+        }
+
+        switch ($name) {
+            case '--file':
+            case '--format':
+            case '--snapshot-course':
+            case '--preview-token':
+                $value ??= array_shift($arguments);
+                if ($value === null || $value === '' || str_starts_with($value, '--')) {
+                    throw new InvalidArgumentException("Option {$name} requires a value.");
+                }
+                $options[$name] = $value;
+                break;
+            case '--dry-run':
+                if ($value !== null) {
+                    throw new InvalidArgumentException('--dry-run takes no value.');
+                }
+                $options[$name] = true;
+                break;
+            default:
+                throw new InvalidArgumentException('Unknown import option.');
+        }
+    }
+
+    $format = $options['--format'] ?? 'text';
+    if (!isset($options['--file']) || !in_array($format, ['json', 'text'], true)) {
+        throw new InvalidArgumentException('Specify --file and use json or text for --format.');
+    }
+    $dryRun = isset($options['--dry-run']);
+    $course = isset($options['--snapshot-course']) ? trim($options['--snapshot-course']) : null;
+    $token = $options['--preview-token'] ?? null;
+    if ($course === '' || ($token !== null && ($dryRun || $course === null || preg_match('/\A[0-9a-f]{64}\z/', $token) !== 1))) {
+        throw new InvalidArgumentException('Use a non-empty snapshot course and a valid preview token for snapshot apply.');
+    }
+    if (!$dryRun && $course !== null && $token === null) {
+        throw new InvalidArgumentException('Snapshot apply requires the token from a snapshot dry-run.');
+    }
+
+    return [$options['--file'], $dryRun, $format, $course, $token];
+}
+
+function run(array $arguments): void
+{
+    $command = array_shift($arguments);
+    if ($command === 'create-schema' && $arguments === []) {
+        Database::createSchema(Database::connect());
+        fwrite(STDOUT, "Schema ready.\n");
+        return;
+    }
+
+    if ($command !== 'import') {
+        throw new InvalidArgumentException(
+            'Usage: php bin/sync create-schema or php bin/sync import --file <csv> '
+                . '[--dry-run] [--format=json|text] [--snapshot-course <course>] [--preview-token <token>]',
+        );
+    }
+
+    [$path, $dryRun, $format, $course, $token] = importOptions($arguments);
+    if (!is_file($path)) {
+        throw new RuntimeException('Cannot read the CSV file.');
+    }
+
+    $result = (new ImportRunner())->run(Database::connect(), $path, $dryRun, $format, $course, $token);
+    try {
+        fpassthru($result);
+    } finally {
+        fclose($result);
+    }
+}
+
+try {
+    run(array_slice($argv, 1));
+} catch (PDOException) {
+    fwrite(STDERR, "Import or schema setup failed. Check PostgreSQL, its schema, and the temporary staging directory.\n");
+    exit(1);
+} catch (InvalidArgumentException | RuntimeException $error) {
+    fwrite(STDERR, $error->getMessage() . PHP_EOL);
+    exit(1);
+}
