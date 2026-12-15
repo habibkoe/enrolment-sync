@@ -9,3 +9,5 @@ The first AI-written CLI rejected a CSV when PHP's `is_readable()` returned fals
 The first API smoke test also caught a proxy configuration error. Vite's shorthand proxy rewrote the Host header, so PHP returned 403 for a valid same-origin upload. The explicit proxy configuration preserves the browser Host. The HTTP test checks that the upload succeeds from that origin and fails from a different one.
 
 Codex implemented the shared UI refactor. The first TypeScript build caught a call to the old file-drop handler after the component was extracted. The drop zone now calls the supplied selection callback for both the file picker and drag-and-drop.
+
+The candidate chose the adaptive preview layout and confirmed that create, update, and already up-to-date rows belong in Ready data. Codex implemented the grouped preview, added HTTP regression coverage, and verified the UI in Chromium. The desktop check showed unnecessary space between the sections, so Codex adjusted the layout and reran the browser checks.

@@ -3,9 +3,13 @@
 ## From completed work to merge
 
 1. Finish the agreed scope, meet the plan's acceptance criteria, and record passing results for the applicable checks on the task branch. Update the plan's status and the Unreleased changelog entry before opening the PR. The same requirements apply to draft PRs.
-2. Once the work is complete, open one PR per task branch into `develop`. Link the plan in `docs/plan/`, describe the behavior change and affected flows, and include the verification results. For UI changes, include desktop and mobile screenshots. For API, schema, or import behavior changes, describe compatibility and the impact on existing data.
+2. Open a testing PR from the task's `feature/*` or `bugfix/*` branch into `develop` for QA on the test server. The `develop` branch is reserved for testing. Link the plan in `docs/plan/`, describe the behavior change and affected flows, and include verification results and test scenarios. For UI changes, include desktop and mobile screenshots. For API, schema, or import behavior changes, describe compatibility and the impact on existing data.
 3. Review the diff against the plan and check the applicable rules below. Leave actionable comments with the affected file or flow, the expected behavior, and the impact of the finding. Use **Request changes** for a rule violation or an unverified critical path. Mark optional improvements as suggestions.
 4. When review feedback changes scope, decisions, acceptance criteria, or verification, update the plan in the same PR as the fix. Record the latest check results and revise the changelog entry if the final change differs from its description. Re-review the fixes and both documents. Merge after at least one reviewer approves, all blocking findings are resolved, and applicable checks pass. Record an equivalent verification when a standard check cannot run. An unverified critical path or any confirmed open vulnerability blocks merge, regardless of severity.
+
+## Release to main
+
+After QA passes on the test server and the change is ready for release, open a new PR directly from the same `feature/*` or `bugfix/*` branch into `main`. Link the testing PR and include the passing QA evidence for the changes being released. Check the source and target branches during review. An incorrect branch route or missing passing test-server evidence blocks release. The `develop` branch must never be used as the source of a release PR.
 
 ## Shared components first
 
