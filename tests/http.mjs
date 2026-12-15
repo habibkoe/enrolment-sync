@@ -43,7 +43,13 @@ async function readReport(report, query = '') {
 }
 
 await request('/api/health');
-await upload([], '', { headers: { ...headers, Origin: 'http://example.invalid' }, status: 403 });
+const forbidden = await upload([], '', { headers: { ...headers, Origin: 'http://example.invalid' }, status: 403 });
+assert.equal(forbidden.error, 'This action must come from the Enrolment Sync page.');
+assert.equal(forbidden.error_code, 'invalid_origin');
+const malformed = await upload(['"unfinished'], '', { status: 422 });
+assert.equal(malformed.error, 'Incomplete CSV at record 2.');
+assert.equal(malformed.error_code, 'csv_incomplete');
+assert.deepEqual(malformed.error_args, { record: 2 });
 const regular = await upload([
   ...Array.from({ length: 51 }, (_, index) => row(`${seed}-${index}@example.com`)),
   row('broken email', course, '2026-02-01T08:00:00', '=1+1'),
@@ -55,7 +61,8 @@ const page2 = await readReport(regular, '?page=2');
 assert.equal(page2.rows[0].line, 51);
 const invalid = await readReport(regular, '?reason=invalid_email');
 assert.equal(invalid.rows[0].field, 'email');
-await request(`/api/imports/${regular.id}/rejects`, {}, 409);
+const unavailableRejects = JSON.parse((await request(`/api/imports/${regular.id}/rejects`, {}, 409)).body);
+assert.equal(unavailableRejects.error_code, 'rejects_before_apply');
 const result = await apply(regular);
 assert.equal(result.applied, true);
 assert.equal((await apply(regular)).summary.actions.create, 51);
@@ -70,7 +77,7 @@ const race = `race-${seed}@example.com`;
 const old = await upload([row(race)]);
 const newer = await upload([row(race, course, '2026-02-02T08:00:00')]);
 await apply(newer);
-await apply(old, 409);
+assert.equal((await apply(old, 409)).error_code, 'stored_data_changed');
 const refreshed = await readReport(old);
 assert.equal(refreshed.rows[0].reason, 'stale_source');
 assert.equal((await apply(refreshed)).summary.actions.skip, 1);
@@ -85,7 +92,7 @@ assert.equal((await readReport(snapshot, '?view=suspensions')).rows[0].email, ab
 assert.equal((await apply(snapshot)).applied, true);
 assert.equal((await upload([present], scope)).summary.snapshot.count, 0);
 
-console.log('HTTP upload, same-origin guard, filters, pagination, apply, stale preview, snapshot, and rejects verified.');
+console.log('HTTP upload, localized error codes, filters, pagination, apply, stale preview, snapshot, and rejects verified.');
 
 if (process.argv.includes('--large')) {
   const directory = await mkdtemp(join(tmpdir(), 'enrolment-http-'));

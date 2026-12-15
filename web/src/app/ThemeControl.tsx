@@ -1,13 +1,14 @@
 import { useLayoutEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ComputerIcon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+import { useLocale } from '../i18n/LocaleProvider';
 import styles from './ThemeControl.module.css';
 
 const storageKey = 'enrolment-sync-theme';
 const choices = [
-  { value: 'light', label: 'Light', icon: Sun03Icon },
-  { value: 'dark', label: 'Dark', icon: Moon02Icon },
-  { value: 'system', label: 'System', icon: ComputerIcon },
+  { value: 'light', icon: Sun03Icon },
+  { value: 'dark', icon: Moon02Icon },
+  { value: 'system', icon: ComputerIcon },
 ] as const;
 type Theme = typeof choices[number]['value'];
 
@@ -21,6 +22,7 @@ function savedTheme(): Theme {
 }
 
 export function ThemeControl() {
+  const { t } = useLocale();
   const [theme, setTheme] = useState(savedTheme);
 
   useLayoutEffect(() => {
@@ -33,10 +35,10 @@ export function ThemeControl() {
   }, [theme]);
 
   return (
-    <div className={styles.themeControl} role="group" aria-label="Colour theme">
-      {choices.map(({ value, label, icon }) => (
-        <button key={value} type="button" aria-label={`${label} theme`} aria-pressed={theme === value}
-          title={`${label} theme`} onClick={() => setTheme(value)}>
+    <div className={styles.themeControl} role="group" aria-label={t('theme.group')}>
+      {choices.map(({ value, icon }) => (
+        <button key={value} type="button" aria-label={t(`theme.${value}`)} aria-pressed={theme === value}
+          title={t(`theme.${value}`)} onClick={() => setTheme(value)}>
           <HugeiconsIcon icon={icon} size={17} strokeWidth={1.65} aria-hidden="true" focusable="false" />
         </button>
       ))}

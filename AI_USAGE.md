@@ -1,5 +1,7 @@
 # AI usage
 
+At the candidate's direction, Codex audited the web copy, drafted the product decision and PR review rule, and implemented the language selector, catalogs, translation checks, and browser error mapping. The browser checks exercised language switching, network retries, and stale previews with synthetic data.
+
 Codex helped draft the Compose setup, PHP CSV parser, CLI dry-run and transactional apply, React upload workflow, HTTP API, and automated checks. The candidate chose to suspend enrolments absent from a confirmed snapshot. That decision is recorded in `DECISIONS.md`.
 
 The first AI-written CLI rejected a CSV when PHP's `is_readable()` returned false. The PostgreSQL integration check rejected the provided sample on Windows even though the parser had read it successfully. A small reproduction showed that `is_readable()` returned false while opening the same file with `fopen()` succeeded. We removed the redundant readability check and left the parser's actual open operation responsible for reporting read failures.

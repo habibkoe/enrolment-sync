@@ -14,6 +14,7 @@ Use the PR review rules in `docs/PR_REVIEW.md`. Mark conditional checks as N/A w
 
 - [ ] Existing shared components and variants were reused where applicable.
 - [ ] UI spacing, button layout, mobile density, accessibility, and Hugeicons usage were checked.
+- [ ] Affected UI copy uses the translator, both catalogs are complete, and the affected flow was checked in English and Indonesian.
 - [ ] Backend boundaries, existing contracts, and data integrity were checked.
 - [ ] Security checks are complete and no confirmed vulnerabilities remain open in the affected flows.
 - [ ] Applicable checks passed and the current results and status are in the plan.

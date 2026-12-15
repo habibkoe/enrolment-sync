@@ -1,7 +1,8 @@
 import type { Report } from '../import-api';
 import { Button } from '../../../components/ui/Button';
 import { Notice } from '../../../components/ui/Notice';
-import { actions, labels, number, reasons } from './report-labels';
+import { useLocale } from '../../../i18n/LocaleProvider';
+import { actionKey, actions, reasonKey } from './report-labels';
 import styles from './ImportReport.module.css';
 
 type ReportSummaryProps = {
@@ -14,7 +15,7 @@ type ReportSummaryProps = {
 };
 
 export function ReportSummary({ summary, applied, filter, busy, needsFix, onPage }: ReportSummaryProps) {
-  const labelIndex = applied ? 1 : 0;
+  const { t, plural, number, percentage } = useLocale();
   const synced = summary.actions.create + summary.actions.update + summary.actions.unchanged;
   const percent = summary.total === 0 ? 0 : synced === summary.total ? 100
     : Math.min(99.9, Math.round(1000 * synced / summary.total) / 10);
@@ -23,36 +24,35 @@ export function ReportSummary({ summary, applied, filter, busy, needsFix, onPage
   return (
     <div className={styles.reviewSummary}>
       <p className={styles.summaryLine}>
-        {summary.total === 0 ? 'This CSV has no data rows.' : <>
-          <strong>{number.format(synced)} of {number.format(summary.total)} rows</strong>
-          {' '}{applied ? 'synchronised' : 'ready to synchronise'}
-          <span className={styles.percentage}>{number.format(percent)}%</span>
+        {summary.total === 0 ? t('report.empty') : <>
+          <strong>{t(applied ? 'report.synced' : 'report.ready', { synced, total: summary.total })}</strong>
+          <span className={styles.percentage}>{percentage.format(percent / 100)}</span>
         </>}
       </p>
       <div className={styles.metrics}>
         {actions.map((action) => <div key={action} className={`${styles.metric} ${styles[action] ?? ''}`}>
           <strong>{number.format(summary.actions[action])}</strong>
-          <span>{labels[action][labelIndex]}</span>
+          <span>{t(actionKey(action, applied))}</span>
         </div>)}
       </div>
       {issues.length > 0 && <div className={styles.issueBox}>
-        <strong>{needsFix > 0 ? `${number.format(needsFix)} rows need attention` : 'Rows to review'}</strong>
+        <strong>{needsFix > 0 ? plural('report.attention', needsFix) : t('report.review')}</strong>
         <div className={styles.issueLinks}>
           {issues.map(([reason, count]) =>
             <button type="button" key={reason} className={styles.issueFilter} disabled={busy}
               aria-pressed={filter === `reason:${reason}`} onClick={() => onPage(1, `reason:${reason}`)}>
-              {number.format(count)} {reasons[reason]?.[0] ?? reason}
+              {t('report.issue_count', { count, issue: t(reasonKey(reason)) })}
             </button>,
           )}
         </div>
       </div>}
       {summary.snapshot && <Notice tone="warning">
-        <strong>Complete list for {summary.snapshot.course}</strong>
+        <strong>{t('snapshot.title', { course: summary.snapshot.course })}</strong>
         <p>{summary.snapshot.blocked
-          ? 'Suspension is blocked. Provide a non-empty CSV with valid, non-conflicting rows for the selected course.'
-          : `${number.format(summary.snapshot.count)} active enrolments missing from the CSV ${applied ? 'were' : 'will be'} suspended.`}</p>
+          ? t('snapshot.blocked')
+          : plural(applied ? 'snapshot.applied' : 'snapshot.preview', summary.snapshot.count)}</p>
         {summary.snapshot.count > 0 && <Button variant="text" disabled={busy}
-          onClick={() => onPage(1, 'view:suspensions')}>Review affected enrolments</Button>}
+          onClick={() => onPage(1, 'view:suspensions')}>{t('snapshot.affected')}</Button>}
       </Notice>}
     </div>
   );

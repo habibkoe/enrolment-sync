@@ -1,3 +1,6 @@
+import { isMessageKey } from '../../i18n/translator';
+import type { MessageKey, MessageParameters } from '../../i18n/translator';
+
 export type Action = 'create' | 'update' | 'unchanged' | 'skip' | 'conflict';
 
 export type Row = {
@@ -26,23 +29,44 @@ export type Report = {
   rows: Row[];
 };
 
+type ErrorKey = Extract<MessageKey, `error.${string}`>;
+export type ImportError = { key: ErrorKey; args?: MessageParameters };
+
 export class RequestError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
+  constructor(readonly detail: ImportError, readonly status: number) {
+    super(detail.key);
   }
 }
 
 function decode(status: number, text: string): Report {
-  let body: Report & { error?: string };
+  let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    throw new RequestError('The import service did not respond. Try again.', status);
+    throw new RequestError({ key: 'error.no_response' }, status);
   }
   if (status < 200 || status >= 300) {
-    throw new RequestError(body.error ?? 'The import request failed.', status);
+    throw new RequestError(decodeError(body), status);
   }
-  return body;
+  return body as Report;
+}
+
+function decodeError(body: unknown): ImportError {
+  if (body && typeof body === 'object' && 'error_code' in body && typeof body.error_code === 'string') {
+    const key = `error.${body.error_code}` as const;
+    if (isMessageKey(key)) {
+      if (key !== 'error.csv_record_large' && key !== 'error.csv_malformed'
+        && key !== 'error.csv_incomplete' && key !== 'error.csv_extra_fields') {
+        return { key };
+      }
+      const args = 'error_args' in body ? body.error_args : null;
+      if (args && typeof args === 'object' && 'record' in args
+        && typeof args.record === 'number' && Number.isSafeInteger(args.record) && args.record > 0) {
+        return { key, args: { record: args.record } };
+      }
+    }
+  }
+  return { key: 'error.request_failed' };
 }
 
 export function uploadCsv(
@@ -62,7 +86,7 @@ export function uploadCsv(
     xhr.upload.onprogress = (event) =>
       onProgress(event.lengthComputable ? Math.min(100, Math.floor(100 * event.loaded / event.total)) : null);
     xhr.upload.onload = onSent;
-    xhr.onerror = () => reject(new RequestError('Connection lost during upload. Try again.', 0));
+    xhr.onerror = () => reject(new RequestError({ key: 'error.upload_connection' }, 0));
     xhr.onload = () => {
       try {
         resolve(decode(xhr.status, xhr.responseText));
@@ -89,4 +113,17 @@ export async function applyReport(id: string, token: string): Promise<Report> {
     body: JSON.stringify({ token }),
   });
   return decode(response.status, await response.text());
+}
+
+export function rejectsUrl(id: string): string {
+  return `/api/imports/${id}/rejects`;
+}
+
+export async function downloadRejects(id: string): Promise<Blob> {
+  const response = await fetch(rejectsUrl(id));
+  if (!response.ok) decode(response.status, await response.text());
+  if (!response.headers.get('content-type')?.startsWith('text/csv')) {
+    throw new RequestError({ key: 'error.no_response' }, response.status);
+  }
+  return response.blob();
 }
