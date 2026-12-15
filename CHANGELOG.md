@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 06:27 WITA — Adaptive import preview
+
+#### Changed
+
+- Prioritised skipped and conflicting rows in preview. Mixed reports show independently paginated Needs review and Ready data groups, and single-group reports show their rows directly. Status and reason filters remain available.
+
 ### 2026-12-16 06:18 WITA — Testing and release pull requests
 
 #### Changed

@@ -177,12 +177,27 @@ final class ImportApi
             is_string($action) => 'action',
             default => '',
         };
-        return [
+        $response = [
             'id' => $id,
             'file' => $job['file'],
             'applied' => $applied,
             'summary' => $summary,
         ] + $report->page($page, $filter, $filter === 'reason' ? $reason : ($filter === 'action' ? $action : ''));
+
+        if (!$applied && $filter === '' && ($_GET['grouped'] ?? null) === '1') {
+            $actions = $summary['actions'];
+            $ready = $actions['create'] + $actions['update'] + $actions['unchanged'];
+            if ($ready > 0 && $ready < $summary['total']) {
+                foreach (['review', 'ready'] as $group) {
+                    $groupPage = filter_input(INPUT_GET, $group . '_page', FILTER_VALIDATE_INT, [
+                        'options' => ['min_range' => 1, 'max_range' => 1000000],
+                    ]) ?: 1;
+                    $response['groups'][$group] = $report->page($groupPage, $group, '');
+                }
+            }
+        }
+
+        return $response;
     }
 
     private function download(string $directory): void

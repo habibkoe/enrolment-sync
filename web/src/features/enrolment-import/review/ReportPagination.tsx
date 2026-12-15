@@ -6,15 +6,16 @@ type ReportPaginationProps = {
   page: number;
   pages: number;
   busy: boolean;
+  label?: string;
   onPage: (page: number) => void;
 };
 
-export function ReportPagination({ page, pages, busy, onPage }: ReportPaginationProps) {
+export function ReportPagination({ page, pages, busy, label, onPage }: ReportPaginationProps) {
   const { t } = useLocale();
   if (pages <= 1) return null;
 
   return (
-    <nav className={styles.pager} aria-label={t('report.pages')}>
+    <nav className={styles.pager} aria-label={label ?? t('report.pages')}>
       <Button variant="secondary" disabled={busy || page <= 1}
         onClick={() => onPage(page - 1)}>{t('report.previous')}</Button>
       <span>{t('report.page', { page, pages })}</span>

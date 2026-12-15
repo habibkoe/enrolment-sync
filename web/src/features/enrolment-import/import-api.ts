@@ -13,7 +13,10 @@ export type Row = {
   changes?: Record<string, { before: string; after: string }>;
 };
 
-export type Report = {
+export type ReportGroup = 'review' | 'ready';
+export type ReportPage = { page: number; pages: number; rows: Row[] };
+
+export type Report = ReportPage & {
   id: string;
   file: string;
   applied: boolean;
@@ -24,9 +27,7 @@ export type Report = {
     token: string | null;
     snapshot: { course: string; count: number; blocked: boolean } | null;
   };
-  page: number;
-  pages: number;
-  rows: Row[];
+  groups?: Record<ReportGroup, ReportPage>;
 };
 
 type ErrorKey = Extract<MessageKey, `error.${string}`>;
@@ -81,7 +82,7 @@ export function uploadCsv(
     if (course !== '') data.set('snapshot_course', course);
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/imports');
+    xhr.open('POST', '/api/imports?grouped=1');
     xhr.setRequestHeader('X-Import-Request', '1');
     xhr.upload.onprogress = (event) =>
       onProgress(event.lengthComputable ? Math.min(100, Math.floor(100 * event.loaded / event.total)) : null);
@@ -98,8 +99,17 @@ export function uploadCsv(
   });
 }
 
-export async function loadReport(id: string, page = 1, filter = ''): Promise<Report> {
-  const query = new URLSearchParams({ page: String(page) });
+export async function loadReport(
+  id: string,
+  page = 1,
+  filter = '',
+  groupPages?: Record<ReportGroup, number>,
+): Promise<Report> {
+  const query = new URLSearchParams({ page: String(page), grouped: '1' });
+  if (groupPages) {
+    query.set('review_page', String(groupPages.review));
+    query.set('ready_page', String(groupPages.ready));
+  }
   const [key, value] = filter.split(':', 2);
   if (value !== undefined) query.set(key, value);
   const response = await fetch(`/api/imports/${id}?${query}`);
