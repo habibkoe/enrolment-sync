@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/CsvInputError.php';
 require_once __DIR__ . '/../src/ImportApi.php';
 require_once __DIR__ . '/../src/ImportHttpError.php';
 
@@ -15,13 +16,19 @@ if ($path !== '/api/health') {
     try {
         (new ImportApi())->handle((string) $path, $_SERVER['REQUEST_METHOD']);
     } catch (ImportHttpError $error) {
-        ImportApi::respond(['error' => $error->getMessage()], $error->status);
+        ImportApi::respondError($error->errorCode, $error->getMessage(), $error->status);
     } catch (PDOException) {
-        ImportApi::respond(['error' => 'The import service is unavailable. Check PostgreSQL and temporary storage.'], 503);
+        ImportApi::respondError(
+            'service_unavailable',
+            'The import service is unavailable. Check PostgreSQL and temporary storage.',
+            503,
+        );
+    } catch (CsvInputError $error) {
+        ImportApi::respondError($error->errorCode, $error->getMessage(), 422, $error->arguments);
     } catch (RuntimeException $error) {
-        ImportApi::respond(['error' => $error->getMessage()], 422);
+        ImportApi::respondError('request_failed', $error->getMessage(), 422);
     } catch (Throwable) {
-        ImportApi::respond(['error' => 'An unexpected import error occurred.'], 500);
+        ImportApi::respondError('request_failed', 'An unexpected import error occurred.', 500);
     }
     return;
 }

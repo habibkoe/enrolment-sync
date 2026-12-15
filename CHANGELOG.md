@@ -4,6 +4,21 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-15 22:31 WITA — Web UI localization
+
+#### Added
+
+- Added a persistent English and Indonesian language selector and translated the full web import flow, including status announcements, row reports, and errors. English is the default and fallback.
+- Added build checks for catalog parity and hardcoded JSX copy. PR review blocks hardcoded UI copy and incomplete translations.
+
+#### Changed
+
+- Added stable codes and arguments to HTTP error responses for translation in the web app. Existing English error messages and HTTP statuses remain available to clients.
+
+#### Fixed
+
+- Matched the busy rejects link to other disabled controls and extended English fallback to empty translations.
+
 ### 2026-12-15 22:07 WITA — Pull request review workflow
 
 #### Added

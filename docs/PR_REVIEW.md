@@ -19,6 +19,12 @@
 - Keep feature state and API calls with the feature that owns them. Use strict TypeScript and semantic controls. Review applicable loading, empty, error, retry, and success states. Prevent duplicate submissions in the UI and preserve the user's context on recoverable failures.
 - Check changed UI flows on desktop and a narrow mobile viewport, in light and dark themes, and with a keyboard. Check labels, focus order, and status messages. Use text alongside color for meaningful states.
 
+## Localization
+
+- Require every page and component to use the shared translator for application-authored copy. Check visible text, button and field labels, placeholders, tooltips, accessible names, status announcements, and error or fallback messages, including copy derived from API results.
+- Check that changed messages have matching keys and interpolation variables in `en.json` and `id.json`. Verify the affected flow in both languages. English must be the default and fallback.
+- Use **Request changes** when a PR introduces hardcoded UI copy, leaves it in an affected flow, or ships incomplete translations. Resolve the finding before approval or merge.
+
 ## Backend design and data integrity
 
 - Keep HTTP and CLI entry points responsible for transport and input handling. Reuse the import rules for CSV parsing, validation, diff, preview, and apply. Follow PSR-12 and use `strict_types` in PHP.

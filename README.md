@@ -101,4 +101,4 @@ npm ci
 npm run dev
 ```
 
-Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in PHP's environment if your database differs from the defaults. The default host and port are `127.0.0.1:5432`. From `web/`, run `npm run build` for the TypeScript check and frontend build.
+Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in PHP's environment if your database differs from the defaults. The default host and port are `127.0.0.1:5432`. From `web/`, run `npm run build` for the localization check, TypeScript check, and frontend build. Run `npm run check:i18n` to check catalog parity and direct UI copy on its own.

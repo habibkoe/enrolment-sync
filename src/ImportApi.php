@@ -17,7 +17,7 @@ final class ImportApi
             return;
         }
         if (preg_match('~\A/api/imports/([a-f0-9]{32})(/apply|/rejects)?\z~', $path, $parts) !== 1) {
-            self::respond(['error' => 'Endpoint not found.'], 404);
+            self::respondError('endpoint_not_found', 'Endpoint not found.', 404);
             return;
         }
 
@@ -26,7 +26,7 @@ final class ImportApi
         $directory = $this->root() . '/' . $id;
         $source = $directory . '/source.csv';
         if (!is_file($source) || filemtime($source) < time() - self::TTL) {
-            self::respond(['error' => 'This upload has expired. Choose the CSV again.'], 404);
+            self::respondError('upload_expired', 'This upload has expired. Choose the CSV again.', 404);
             return;
         }
         $job = json_decode(file_get_contents($directory . '/job.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -38,7 +38,7 @@ final class ImportApi
         }
         if ($method !== 'GET' || $action === '/apply') {
             header('Allow: ' . ($action === '/apply' ? 'POST' : 'GET'));
-            self::respond(['error' => 'Method not allowed.'], 405);
+            self::respondError('method_not_allowed', 'Method not allowed.', 405);
             return;
         }
         if ($action === '/rejects') {
@@ -57,7 +57,7 @@ final class ImportApi
             || ($origin !== null && $origin !== $expectedOrigin)
             || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site'
         ) {
-            throw new ImportHttpError('This action must come from the Enrolment Sync page.', 403);
+            throw new ImportHttpError('invalid_origin', 'This action must come from the Enrolment Sync page.', 403);
         }
     }
 
@@ -69,25 +69,25 @@ final class ImportApi
             || in_array($upload['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
             || (is_int($upload['size'] ?? null) && $upload['size'] > self::MAX_UPLOAD)
         ) {
-            throw new ImportHttpError('The CSV is too large. Choose a file up to 64 MiB.', 413);
+            throw new ImportHttpError('file_too_large', 'The CSV is too large. Choose a file up to 64 MiB.', 413);
         }
         if (($upload['error'] ?? null) === UPLOAD_ERR_PARTIAL) {
-            throw new ImportHttpError('The upload was interrupted. Try the same CSV again.', 400);
+            throw new ImportHttpError('upload_partial', 'The upload was interrupted. Try the same CSV again.', 400);
         }
         if (in_array($upload['error'] ?? null, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE], true)) {
-            throw new ImportHttpError('Upload storage is unavailable. Try again after checking the server.', 503);
+            throw new ImportHttpError('upload_storage', 'Upload storage is unavailable. Try again after checking the server.', 503);
         }
         if (
             !is_array($upload) || ($upload['error'] ?? null) !== UPLOAD_ERR_OK
             || !is_string($upload['name'] ?? null) || !is_string($upload['tmp_name'] ?? null)
             || !str_ends_with(strtolower($upload['name']), '.csv')
         ) {
-            throw new ImportHttpError('Choose one readable .csv file.', 400);
+            throw new ImportHttpError('upload_unreadable', 'Choose one readable .csv file.', 400);
         }
 
         $course = $_POST['snapshot_course'] ?? '';
         if (!is_string($course) || strlen($course) > 255 || preg_match('//u', $course) !== 1) {
-            throw new ImportHttpError('Enter a valid snapshot course code.', 400);
+            throw new ImportHttpError('snapshot_course', 'Enter a valid snapshot course code.', 400);
         }
         $course = trim($course);
         $name = basename(str_replace('\\', '/', $upload['name']));
@@ -103,7 +103,7 @@ final class ImportApi
         }
         try {
             if (!move_uploaded_file($upload['tmp_name'], $directory . '/source.csv')) {
-                throw new ImportHttpError('The upload was interrupted. Choose the file again.', 400);
+                throw new ImportHttpError('upload_interrupted', 'The upload was interrupted. Choose the file again.', 400);
             }
             if (file_put_contents($directory . '/job.json', json_encode($job, JSON_THROW_ON_ERROR)) === false) {
                 throw new RuntimeException('Could not store the upload description.');
@@ -127,11 +127,11 @@ final class ImportApi
         $input = file_get_contents('php://input', length: 2048);
         $token = json_decode($input, true)['token'] ?? null;
         if (!is_string($token) || preg_match('/\A[a-f0-9]{64}\z/', $token) !== 1) {
-            throw new ImportHttpError('Review the preview before applying this import.', 400);
+            throw new ImportHttpError('preview_required', 'Review the preview before applying this import.', 400);
         }
         $lock = fopen($directory . '/apply.lock', 'c');
         if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
-            throw new ImportHttpError('An apply is already running for this upload. Check the result shortly.', 409);
+            throw new ImportHttpError('apply_running', 'An apply is already running for this upload. Check the result shortly.', 409);
         }
         try {
             $preview = new ImportReport($directory . '/preview.sqlite');
@@ -141,13 +141,13 @@ final class ImportApi
                 return;
             }
             if ($preview->summary()['token'] !== $token) {
-                throw new ImportHttpError('The preview has changed. Review the latest results.', 409);
+                throw new ImportHttpError('preview_changed', 'The preview has changed. Review the latest results.', 409);
             }
             try {
                 $result->capture(Database::connect(), $directory . '/source.csv', false, $job['course'], $token);
             } catch (PreviewChanged) {
                 $preview->capture(Database::connect(), $directory . '/source.csv', true, $job['course'], null);
-                throw new ImportHttpError('Stored data changed. Review the updated preview before applying.', 409);
+                throw new ImportHttpError('stored_data_changed', 'Stored data changed. Review the updated preview before applying.', 409);
             }
             self::respond($this->report($id, $directory, $job));
         } finally {
@@ -165,7 +165,7 @@ final class ImportApi
             $summary = $report->summary();
         }
         if ($summary === null) {
-            throw new ImportHttpError('The report is still being prepared.', 409);
+            throw new ImportHttpError('report_pending', 'The report is still being prepared.', 409);
         }
 
         $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]]) ?: 1;
@@ -189,7 +189,7 @@ final class ImportApi
     {
         $path = $directory . '/result.sqlite';
         if (!is_file($path) || ($report = new ImportReport($path))->summary() === null) {
-            throw new ImportHttpError('Apply the import before downloading rejected rows.', 409);
+            throw new ImportHttpError('rejects_before_apply', 'Apply the import before downloading rejected rows.', 409);
         }
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="rejects.csv"');
@@ -257,6 +257,11 @@ final class ImportApi
         if (!$keepLock) {
             @rmdir($directory);
         }
+    }
+
+    public static function respondError(string $code, string $message, int $status, array $arguments = []): void
+    {
+        self::respond(['error' => $message, 'error_code' => $code, 'error_args' => (object) $arguments], $status);
     }
 
     public static function respond(array $data, int $status = 200): void

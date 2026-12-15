@@ -1,26 +1,44 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
+import { useLocale } from '../../../i18n/LocaleProvider';
+import { isMessageKey } from '../../../i18n/translator';
 import type { Report, Row } from '../import-api';
-import { labels, reasons } from './report-labels';
+import { actionKey, fieldKey, reasonKey } from './report-labels';
 import styles from './ImportReport.module.css';
 
 function RowDetail({ row }: { row: Row }) {
-  const issue = row.reason && reasons[row.reason];
+  const { t, plural } = useLocale();
+  const issue = row.reason && row.reason !== 'ok' ? row.reason : null;
   const changes = Object.entries(row.changes ?? {});
+
+  function displayValue(field: string, value: string) {
+    const key = `${field}.${value}` as const;
+    return (field === 'role' || field === 'status') && isMessageKey(key) ? t(key) : value;
+  }
+
   return (
     <>
       {issue && <div className={styles.rowIssue}>
-        <strong>{issue[0]}{row.field ? ` · ${row.field.replaceAll('_', ' ')}` : ''}</strong>
-        <p>{issue[1]}</p>
+        <strong>{row.field ? t('report.issue_field', {
+          issue: t(reasonKey(issue)),
+          field: t(fieldKey(row.field)),
+        }) : t(reasonKey(issue))}</strong>
+        <p>{t(reasonKey(issue, true))}</p>
       </div>}
       {changes.length > 0 && <details className={styles.rowChanges}>
         <summary>
-          {changes.length} changed {changes.length === 1 ? 'field' : 'fields'}
+          {plural('report.changed', changes.length)}
           <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" focusable="false" />
         </summary>
         <dl>
           {changes.map(([field, value]) =>
-            <div key={field}><dt>{field.replaceAll('_', ' ')}</dt><dd>{value.before} → {value.after}</dd></div>,
+            <div key={field}>
+              <dt>{t(fieldKey(field))}</dt>
+              <dd>{t('report.change_value', {
+                before: displayValue(field, value.before),
+                after: displayValue(field, value.after),
+              })}</dd>
+            </div>,
           )}
         </dl>
       </details>}
@@ -35,26 +53,29 @@ type ReportRowsProps = {
 };
 
 export function ReportRows({ report, showSuspensions, loading }: ReportRowsProps) {
+  const { t } = useLocale();
   const { applied } = report;
-  const labelIndex = applied ? 1 : 0;
 
   return (
-    <div className={styles.listScroll} tabIndex={0} role="region" aria-label="Import rows" aria-busy={loading}>
-      {report.rows.length === 0 ? <p className={`${styles.muted} ${styles.empty}`}>No rows match this view.</p> : (
-        <div role="list" aria-label={showSuspensions ? 'Affected enrolments' : 'CSV rows'} className={styles.rowList}>
+    <div className={styles.listScroll} tabIndex={0} role="region" aria-label={t('report.rows')} aria-busy={loading}>
+      {report.rows.length === 0 ? <p className={`${styles.muted} ${styles.empty}`}>{t('report.no_matches')}</p> : (
+        <div role="list" aria-label={t(showSuspensions ? 'report.affected' : 'report.csv_rows')} className={styles.rowList}>
           {report.rows.map((row) => showSuspensions ? (
             <div role="listitem" className={`${styles.importRow} ${styles.suspensionRow}`} key={`${row.email}:${row.course_code}`}>
               <div className={styles.rowIdentity}><strong>{row.email}</strong><span>{row.course_code}</span></div>
-              <span className={`${styles.badge} ${styles.skip}`}>{applied ? 'Suspended' : 'To suspend'}</span>
+              <span className={`${styles.badge} ${styles.skip}`}>{t(applied ? 'report.suspended' : 'report.to_suspend')}</span>
             </div>
           ) : (
             <div role="listitem" className={styles.importRow} key={row.line}>
-              <span className={styles.rowNumber} aria-label={`Row ${row.line}`}>#{row.line}</span>
+              {row.line !== undefined && <span className={styles.rowNumber}>
+                <span className={styles.screenReaderOnly}>{t('report.row', { line: row.line })}</span>
+                <span aria-hidden="true">{t('report.row_number', { line: row.line })}</span>
+              </span>}
               <div className={styles.rowIdentity}>
-                <strong>{row.email ?? 'Enrolment unavailable'}</strong>
+                <strong>{row.email ?? t('report.unavailable')}</strong>
                 {row.course_code && <span>{row.course_code}</span>}
               </div>
-              {row.action && <span className={`${styles.badge} ${styles[row.action] ?? ''}`}>{labels[row.action][labelIndex]}</span>}
+              {row.action && <span className={`${styles.badge} ${styles[row.action] ?? ''}`}>{t(actionKey(row.action, applied))}</span>}
               <div className={styles.rowDetail}><RowDetail row={row} /></div>
             </div>
           ))}

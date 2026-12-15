@@ -1,14 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { applyReport, loadReport, RequestError, uploadCsv } from './import-api';
-import type { Report } from './import-api';
+import { useLocale } from '../../i18n/LocaleProvider';
+import { applyReport, downloadRejects, loadReport, RequestError, uploadCsv } from './import-api';
+import type { ImportError, Report } from './import-api';
 import { ImportReport } from './review/ImportReport';
 import { UploadCard } from './upload/UploadCard';
 import styles from './ImportWorkspace.module.css';
 
-type Stage = 'upload' | 'preview' | 'apply' | 'page';
+type Stage = 'upload' | 'preview' | 'apply' | 'page' | 'download';
 
 export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
+  const { t } = useLocale();
   const reportHeading = useRef<HTMLHeadingElement>(null);
   const requestPending = useRef(false);
   const [file, setFile] = useState<File | null>(null);
@@ -17,11 +19,12 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
   const [heldForCourse, setHeldForCourse] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ImportError | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [filter, setFilter] = useState('');
   const reportId = report?.id;
   const applied = report?.applied;
+  const errorMessage = error ? t(error.key, error.args) : '';
 
   useLayoutEffect(() => {
     if (reportId) reportHeading.current?.focus();
@@ -43,19 +46,19 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
     const scope = snapshot ? course.trim() : '';
     if (snapshot && !scope) {
       setHeldForCourse(true);
-      setError('Enter the course code to preview this CSV as a complete list.');
+      setError({ key: 'error.course_required' });
       return;
     }
     if (!start('upload')) return;
 
     setHeldForCourse(false);
-    setError('');
+    setError(null);
     setProgress(null);
     try {
       setReport(await uploadCsv(next, scope, setProgress, () => setStage('preview')));
       setFilter('');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Upload failed. Try again.');
+      setError(failure instanceof RequestError ? failure.detail : { key: 'error.upload' });
     } finally {
       finish();
     }
@@ -66,18 +69,16 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
     setFile(null);
     setHeldForCourse(false);
     if (files.length !== 1) {
-      setError('Choose one CSV file at a time.');
+      setError({ key: 'error.one_file' });
       return false;
     }
     const next = files[0];
     if (!next.name.toLowerCase().endsWith('.csv')) {
-      setError(/\.(xlsx?|ods)$/i.test(next.name)
-        ? 'Export this spreadsheet as UTF-8 CSV, then upload the CSV.'
-        : 'Choose a file ending in .csv.');
+      setError({ key: /\.(xlsx?|ods)$/i.test(next.name) ? 'error.spreadsheet' : 'error.extension' });
       return false;
     }
     if (next.size > 64 * 1024 * 1024) {
-      setError('Choose a CSV up to 64 MiB.');
+      setError({ key: 'error.file_too_large' });
       return false;
     }
     setFile(next);
@@ -91,7 +92,7 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
       setReport(await loadReport(report.id, page, nextFilter));
       setFilter(nextFilter);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not open the report page.');
+      setError(failure instanceof RequestError ? failure.detail : { key: 'error.page' });
     } finally {
       finish();
     }
@@ -99,7 +100,7 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
 
   async function apply() {
     if (!report || !report.summary.token || !start('apply')) return;
-    setError('');
+    setError(null);
     try {
       setReport(await applyReport(report.id, report.summary.token));
       setFilter('');
@@ -109,11 +110,11 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
           setReport(await loadReport(report.id));
           setFilter('');
         } catch {
-          setError('Could not confirm the outcome. Check the connection and reload the report before retrying.');
+          setError({ key: 'error.outcome' });
           return;
         }
       }
-      setError(failure instanceof Error ? failure.message : 'Apply failed.');
+      setError(failure instanceof RequestError ? failure.detail : { key: 'error.apply' });
     } finally {
       finish();
     }
@@ -124,24 +125,42 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
     setFile(null);
     setHeldForCourse(false);
     setFilter('');
-    setError('');
+    setError(null);
     setSnapshot(false);
     setCourse('');
+  }
+
+  async function download() {
+    if (!report || !start('download')) return;
+    setError(null);
+    try {
+      const url = URL.createObjectURL(await downloadRejects(report.id));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'rejects.csv';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure) {
+      setError(failure instanceof RequestError ? failure.detail : { key: 'error.request_failed' });
+    } finally {
+      finish();
+    }
   }
 
   return (
     <main className={`${styles.workspace} ${report ? styles.workspaceReview : styles.workspaceUpload}`}>
       <div className={styles.workspaceToolbar}>
-        {report && <span className={styles.workspaceName}>Enrolment Sync</span>}
+        {report && <span className={styles.workspaceName}>{t('app.title')}</span>}
         {toolbar}
       </div>
       {report ? <ImportReport
-        report={report} filter={filter} stage={stage === 'apply' || stage === 'page' ? stage : null}
-        error={error} heading={reportHeading} onReset={reset}
+        report={report} filter={filter} stage={stage === 'upload' || stage === 'preview' ? null : stage}
+        error={errorMessage} heading={reportHeading} onReset={reset}
         onApply={() => void apply()} onPage={(page, nextFilter) => void changePage(page, nextFilter)}
+        onDownload={() => void download()}
       /> : <UploadCard
         file={file} stage={stage === 'upload' || stage === 'preview' ? stage : null} percent={progress}
-        error={error} snapshot={snapshot} course={course} heldForCourse={heldForCourse}
+        error={errorMessage} snapshot={snapshot} course={course} heldForCourse={heldForCourse}
         onSelect={choose} onRetry={() => { if (file) void preview(file); }}
         onSnapshot={setSnapshot} onCourse={setCourse}
       />}
