@@ -2,7 +2,7 @@
 
 | Assignee | Plan date (WITA) | Branch | Status |
 | --- | --- | --- | --- |
-| Habib | 2026-12-15 | `feature/shared-ui-components` | Implemented and verified |
+| Habib | 2026-12-15 | `feature/shared-ui-components` | Merged into develop ([PR #2](https://github.com/habibkoe/enrolment-sync/pull/2)) |
 
 Before this refactor, `main.tsx` mounted React and coordinated the import, `upload-card.tsx` combined file selection with two forms, and `import-report.tsx` owned the report summary, rows, filters, and pagination. Upload and review duplicated button and alert markup. The single stylesheet mixed theme tokens with feature layout rules.
 

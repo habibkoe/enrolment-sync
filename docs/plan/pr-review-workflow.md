@@ -1,8 +1,8 @@
 # PR review workflow
 
-| Assignee | Plan date (WITA) | Branch |
-| --- | --- | --- |
-| Habib | 2026-12-15 | feature/pr-review-workflow |
+| Assignee | Plan date (WITA) | Branch | Status |
+| --- | --- | --- | --- |
+| Habib | 2026-12-15 | feature/pr-review-workflow | Merged into develop ([PR #4](https://github.com/habibkoe/enrolment-sync/pull/4)) |
 
 Publish the agreed review rules and GitHub pull request checklist. The workflow applies to PRs into develop and requires completed work and passing verification before opening a PR, including drafts.
 
