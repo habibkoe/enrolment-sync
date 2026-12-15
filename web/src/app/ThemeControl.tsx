@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ComputerIcon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+import styles from './ThemeControl.module.css';
 
 const storageKey = 'enrolment-sync-theme';
 const choices = [
@@ -32,7 +33,7 @@ export function ThemeControl() {
   }, [theme]);
 
   return (
-    <div className="theme-control" role="group" aria-label="Colour theme">
+    <div className={styles.themeControl} role="group" aria-label="Colour theme">
       {choices.map(({ value, label, icon }) => (
         <button key={value} type="button" aria-label={`${label} theme`} aria-pressed={theme === value}
           title={`${label} theme`} onClick={() => setTheme(value)}>
