@@ -78,6 +78,8 @@ On PHP 8.4.28 and PostgreSQL 16.16, a CLI dry-run with an empty database produce
 
 With PHP running at `memory_limit=128M`, add `--large` to the HTTP check to generate a 200,000-row upload and verify both preview and apply. Both passed in local verification with PostgreSQL 16.16. A separate upload over 64 MiB returned HTTP 413. Run `npm audit` from `web/` to check the current frontend lockfile for known advisories.
 
+A clean export of commit `4233ba5` also passed Docker Compose startup with the Docker Desktop Linux engine. The React page and PostgreSQL readiness endpoint returned HTTP 200. The container CLI preview classified the starter file as 32 creates, two skips, and two conflicts. The PostgreSQL integration checks and the 200,000-row HTTP preview and apply passed with the container's PHP memory limit set to 128 MB.
+
 ## Run the setup on your host
 
 Use PHP 8.4 with `pdo_pgsql` and `pdo_sqlite`, Node 22.12 or later in the Node 22 series, and a running PostgreSQL 16 instance for database readiness and dry-run.
