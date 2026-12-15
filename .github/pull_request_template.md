@@ -4,6 +4,10 @@
 
 <!-- Link the plan in docs/plan/. Describe the behavior change and affected flows. -->
 
+## PR route
+
+<!-- Testing: feature/* or bugfix/* → develop. Include test-server scenarios. Release: open a separate PR from the same feature/* or bugfix/* branch → main only after test-server QA passes and the change is ready for release. Link the testing PR and passing QA evidence. Never use develop as the release source. -->
+
 ## Verification
 
 <!-- Record commands or manual steps and actual results. Note any unverified paths. Add desktop and mobile screenshots for UI changes. Describe compatibility and data impact for API, schema, or import changes. -->

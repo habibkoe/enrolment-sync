@@ -4,6 +4,18 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 06:18 WITA — Testing and release pull requests
+
+#### Changed
+
+- Reserve `develop` for test-server QA and require a separate release PR directly from the task branch into `main` after QA passes.
+
+### 2026-12-16 06:11 WITA — Final project checks for task plans
+
+#### Changed
+
+- Require every task plan to end with checks against applicable product decisions, PR standards, and documented verification steps. Record the evidence before opening a PR. Require explicit approval of the current plan and authorization before implementation starts.
+
 ### 2026-12-15 22:31 WITA — Web UI localization
 
 #### Added
