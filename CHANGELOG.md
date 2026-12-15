@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-15 21:32 WITA — Shared upload and review UI
+
+#### Changed
+
+- Reused shared buttons, notices, and panel styles across upload and review. Moved import state into the workspace and split file input, import options, and report sections into focused components while retaining the existing import flow.
+
 ### 2026-12-15 20:08 WITA — Reactive upload and preview redesign
 
 #### Added

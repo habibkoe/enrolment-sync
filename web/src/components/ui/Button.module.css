@@ -1,0 +1,30 @@
+.primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: .9rem;
+  text-decoration: none;
+}
+.primary { background: var(--orange); color: #261109; box-shadow: inset 0 1px 0 #fff3; }
+.primary:hover:not(:disabled) { background: var(--orange-hover); }
+.secondary { background: var(--raised); border-color: var(--line); color: var(--ink); }
+.secondary:hover:not(:disabled) { background: var(--tint); border-color: var(--dash); }
+.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  font-weight: 600;
+  font-size: .89rem;
+}
+.text:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.text[aria-expanded='true'] svg { transform: rotate(180deg); }

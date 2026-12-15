@@ -1,0 +1,102 @@
+@property --upload-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.uploadCard { composes: panel from '../../../components/ui/Panel.module.css'; align-self: center; width: min(100%, 440px); padding: 25px; margin: 28px 0; }
+.uploadHeading { margin: 1px 0 22px; }
+.uploadHeading p { color: var(--muted); margin-top: 7px; }
+.dropZone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 196px;
+  padding: 23px 18px;
+  border: 1px dashed var(--dash);
+  border-radius: 17px;
+  color: var(--ink);
+  background: var(--raised);
+  text-align: center;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.dropZone::after {
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--upload-angle), transparent 0 73%, #ed835b10 81%, #ed835b 94%, transparent 100%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: trace-border 5s linear infinite;
+  content: '';
+}
+.dropZone > * { pointer-events: none; }
+.dropZone:not(.isBusy):hover, .dropZone.isDragging {
+  border-color: var(--orange);
+  background: var(--tint);
+}
+.dropZone.isBusy { cursor: default; }
+.uploadIcon {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  margin-bottom: 7px;
+  border-radius: 50%;
+  color: #261109;
+  background: linear-gradient(145deg, #f4a27d, #e8764d);
+  box-shadow: 0 4px 12px #c8643733, inset 0 1px 0 #fff3;
+}
+.dropCopy { max-width: 100%; overflow-wrap: anywhere; }
+.dropCopy strong { color: var(--accent); }
+.fileFormat { font-size: .83rem; color: var(--muted); }
+.fileFormat span { padding: 0 .19rem; }
+@keyframes trace-border { to { --upload-angle: 360deg; } }
+
+.uploadOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+}
+.optionPanel {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--raised);
+}
+.optionPanel label { font-weight: 600; font-size: .89rem; }
+.optionPanel textarea { width: 100%; resize: vertical; }
+.optionPanel input:not([type='checkbox']) { width: min(100%, 250px); }
+.snapshotChoice { display: flex; align-items: center; gap: 8px; }
+.snapshotChoice input { flex: none; accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; }
+.uploadProgress { margin-top: 13px; }
+.progressLabel { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .86rem; }
+.progress { display: block; width: 100%; margin-top: 5px; height: 7px; accent-color: var(--orange); }
+
+.uploadError { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
+.errorNotice { width: 100%; }
+
+@media (max-width: 390px) {
+  .uploadCard { padding: 20px; }
+  .dropZone { min-height: 179px; padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropZone, .dropZone::after { transition: none; animation: none; }
+  .progress:indeterminate { appearance: none; background: var(--tint); border-radius: 999px; }
+  .progress:indeterminate::-webkit-progress-bar { background: var(--tint); }
+  .progress:indeterminate::-moz-progress-bar { background: var(--tint); }
+}
+
+.muted { font-size: .88rem; color: var(--muted); }
