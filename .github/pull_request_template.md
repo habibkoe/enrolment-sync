@@ -10,10 +10,12 @@
 
 ## Review checklist
 
-Use the PR review rules in `docs/PR_REVIEW.md`. Mark inapplicable items as N/A with a short reason.
+Use the PR review rules in `docs/PR_REVIEW.md`. Mark conditional checks as N/A when they do not apply and add a short reason.
 
 - [ ] Existing shared components and variants were reused where applicable.
 - [ ] UI spacing, button layout, mobile density, accessibility, and Hugeicons usage were checked.
 - [ ] Backend boundaries, existing contracts, and data integrity were checked.
 - [ ] Security checks are complete and no confirmed vulnerabilities remain open in the affected flows.
-- [ ] Applicable checks passed and any required documentation or changelog entries are included.
+- [ ] Applicable checks passed and the current results and status are in the plan.
+- [ ] The Unreleased changelog entry reflects the completed task, including changes made during review.
+- [ ] Any review-driven changes to scope, decisions, acceptance criteria, or verification are recorded in the plan in this PR.

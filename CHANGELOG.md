@@ -4,6 +4,16 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-15 22:07 WITA — Pull request review workflow
+
+#### Added
+
+- Added the PR review guide and GitHub checklist covering shared UI, backend and frontend design, security, and verification.
+
+#### Changed
+
+- Require every completed task to update the Unreleased changelog. Update the plan in the same PR when review feedback changes scope, decisions, acceptance criteria, or verification.
+
 ### 2026-12-15 21:32 WITA — Shared upload and review UI
 
 #### Changed
