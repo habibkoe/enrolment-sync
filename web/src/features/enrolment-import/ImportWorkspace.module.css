@@ -1,0 +1,33 @@
+.workspace { min-height: 100dvh; }
+.workspaceUpload {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  padding: 22px 20px 40px;
+}
+.workspaceToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.workspaceUpload .workspaceToolbar { justify-content: flex-end; }
+.workspaceName { color: var(--muted); font-weight: 650; letter-spacing: -.015em; }
+.workspaceReview {
+  width: min(100%, 1216px);
+  margin: 0 auto;
+  padding: 17px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+@media (min-width: 761px) and (min-height: 690px) {
+  .workspaceReview { height: 100dvh; }
+}
+
+@media (max-width: 760px) {
+  .workspaceUpload { padding-inline: 14px; }
+  .workspaceReview { padding-inline: 12px; }
+}

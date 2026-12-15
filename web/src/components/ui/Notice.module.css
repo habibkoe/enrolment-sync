@@ -1,0 +1,3 @@
+.notice { border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; font-size: .9rem; }
+.notice.error { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+.notice.warning { background: var(--warning-bg); color: var(--warning); }
