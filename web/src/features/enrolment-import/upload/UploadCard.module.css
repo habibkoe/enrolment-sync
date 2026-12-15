@@ -54,7 +54,6 @@
 }
 .dropCopy { max-width: 100%; overflow-wrap: anywhere; }
 .fileFormat { font-size: .83rem; color: var(--muted); }
-.fileFormat span { padding: 0 .19rem; }
 @keyframes trace-border { to { --upload-angle: 360deg; } }
 
 .uploadOptions {

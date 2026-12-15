@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/CsvInputError.php';
 require_once __DIR__ . '/CsvRecords.php';
 require_once __DIR__ . '/EnrolmentRow.php';
 

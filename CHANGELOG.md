@@ -15,6 +15,10 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 - Added stable codes and arguments to HTTP error responses for translation in the web app. Existing English error messages and HTTP statuses remain available to clients.
 
+#### Fixed
+
+- Matched the busy rejects link to other disabled controls and extended English fallback to empty translations.
+
 ### 2026-12-15 22:07 WITA — Pull request review workflow
 
 #### Added

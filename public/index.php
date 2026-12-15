@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/CsvInputError.php';
 require_once __DIR__ . '/../src/ImportApi.php';
 require_once __DIR__ . '/../src/ImportHttpError.php';
 

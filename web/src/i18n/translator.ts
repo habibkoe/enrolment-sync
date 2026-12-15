@@ -36,13 +36,13 @@ export function createTranslator(locale: Locale) {
   }
 
   function t(key: MessageKey, values: MessageParameters = {}): string {
-    return interpolate(catalogs[locale][key] ?? en[key], values);
+    return interpolate(catalogs[locale][key] || en[key], values);
   }
 
   function plural(key: PluralKey, count: number): string {
     const variant = plurals.select(count) === 'one' ? 'one' : 'other';
     const fallbackVariant = englishPlurals.select(count) === 'one' ? 'one' : 'other';
-    return interpolate(catalogs[locale][`${key}.${variant}`] ?? en[`${key}.${fallbackVariant}`], { count });
+    return interpolate(catalogs[locale][`${key}.${variant}`] || en[`${key}.${fallbackVariant}`], { count });
   }
 
   return { t, plural, number, percentage };
