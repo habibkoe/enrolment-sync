@@ -4,6 +4,18 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-15 20:08 WITA — Reactive upload and preview redesign
+
+#### Added
+
+- Added persistent Light, Dark, and System theme controls, with Instrument Sans and Hugeicons across the interface.
+
+#### Changed
+
+- Centred a compact upload card with a clickable dashed area, orange drag feedback, and a moving border that respects reduced motion.
+- Opened the preview automatically after selecting, dropping, or pasting CSV. Kept snapshot options and explicit apply confirmation available.
+- Expanded the preview into a wider workspace with a responsive list, filters, pagination, and expandable field changes.
+
 ### 2026-12-15 15:41 WITA — Initial challenge implementation
 
 The first four commits record the implementation that existed when Git was initialized.

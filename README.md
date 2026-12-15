@@ -18,12 +18,12 @@ Set `WEB_PORT`, `DB_NAME`, `DB_USER`, or `DB_PASSWORD` in the environment or a l
 
 ## Use the web interface
 
-1. Choose or drop one CSV up to 64 MiB. You can also paste CSV text with its header.
-2. Request a preview. Filter by result or reason and expand an update to see the fields that would change.
+1. Click anywhere in the dashed area or drop one CSV up to 64 MiB. You can also paste CSV text with its header. File selection starts upload and preview automatically.
+2. In the preview, filter by result or reason and expand an update to see the fields that would change.
 3. Apply the import. The result includes created, updated, unchanged, skipped, and conflicting counts. The synchronised percentage is created plus updated plus unchanged, divided by all data rows. Snapshot suspensions are reported separately.
 4. Download `rejects.csv` to find rows to fix. It includes the source data, row number, and reason code. The export prefixes spreadsheet formula-like values with an apostrophe for safer review. Verify and correct the values in the source CSV before re-importing.
 
-Select **This CSV is the complete list for one course** to review suspensions in a selected course. A changed preview must be reviewed again before apply. The web interface is a localhost reviewer demo. Uploads and reports expire after 24 hours and are cleaned up when later uploads arrive.
+For a complete course snapshot, open **Import options**, select **Complete list for one course**, and enter its course code. A changed preview must be reviewed again before apply. The theme control offers Light, Dark, and System, which follows the device setting. The web interface is a localhost reviewer demo. Uploads and reports expire after 24 hours and are cleaned up when later uploads arrive.
 
 ## HTTP API
 
