@@ -5,3 +5,5 @@
 3. **Start from the latest `main`.** Switch to `main`, run `git pull --ff-only origin main`, and create the branch named in the plan. If the pull fails, resolve it before creating the branch.
 4. **Implement and verify.** Complete the acceptance checks on the task branch. Record the results and commit the work in logical changes.
 5. **Open a pull request into `develop`.** Push the task branch and set `develop` as the PR base. Include the plan reference, a summary, and verification results. Use `main` as the starting point for the next task and `develop` as the integration branch.
+
+The [upload and review redesign plan](docs/ui-redesign-plan.md) is an example of how to record design decisions, acceptance criteria, and verification results.
