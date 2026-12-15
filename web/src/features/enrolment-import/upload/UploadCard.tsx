@@ -58,16 +58,17 @@ export function UploadCard({
       {error && <div className={styles.uploadError}>
         <Notice tone="error" className={styles.errorNotice}>{error}</Notice>
         {file && !busy && !heldForCourse &&
-          <Button type="button" variant="secondary" onClick={onRetry}>Retry upload</Button>}
+          <Button variant="secondary" onClick={onRetry}>Retry upload</Button>}
       </div>}
 
       <div className={styles.uploadOptions}>
-        <Button type="button" variant="text" aria-expanded={showPaste} aria-controls="paste-panel"
+        <Button variant="text" aria-expanded={showPaste} aria-controls="paste-panel"
           disabled={busy} onClick={() => setShowPaste(!showPaste)}>Paste CSV</Button>
-        <Button type="button" variant="text" aria-expanded={showOptions} aria-controls="options-panel"
+        <Button variant="text" aria-expanded={showOptions} aria-controls="options-panel"
           disabled={busy} onClick={() => setShowOptions(!showOptions)}>
           Import options
-          <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.7} aria-hidden="true" focusable="false" />
+          <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.7} aria-hidden="true" focusable="false"
+            className={showOptions ? styles.expandedChevron : undefined} />
         </Button>
       </div>
 

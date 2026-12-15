@@ -43,7 +43,7 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
             <p className={styles.reportFile}>{report.file}</p>
           </div>
         </div>
-        <Button variant="secondary" type="button" disabled={busy} onClick={onReset}>
+        <Button variant="secondary" disabled={busy} onClick={onReset}>
           {applied ? 'Import another CSV' : 'Change file'}
         </Button>
       </header>
@@ -57,7 +57,7 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
           <HugeiconsIcon icon={Download01Icon} size={17} strokeWidth={1.75} aria-hidden="true" focusable="false" />
           Download rejects.csv
         </ButtonLink>}
-        {!applied && <Button type="button" variant="primary" disabled={busy || !summary.token || summary.total === 0}
+        {!applied && <Button variant="primary" disabled={busy || !summary.token || summary.total === 0}
           onClick={onApply}>
           {summary.snapshot && summary.snapshot.count > 0 ? `Apply and suspend ${number.format(summary.snapshot.count)}` : 'Apply import'}
         </Button>}

@@ -25,6 +25,6 @@
   border: 0;
   font-weight: 600;
   font-size: .89rem;
+  text-decoration: none;
 }
 .text:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
-.text[aria-expanded='true'] svg { transform: rotate(180deg); }

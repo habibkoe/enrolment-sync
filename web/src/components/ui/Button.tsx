@@ -1,9 +1,9 @@
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import styles from './Button.module.css';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text';
-type ButtonProps = ComponentPropsWithoutRef<'button'> & { variant: ButtonVariant };
-type ButtonLinkProps = ComponentPropsWithoutRef<'a'> & { href: string; variant: ButtonVariant };
+type ButtonProps = ComponentPropsWithRef<'button'> & { variant: ButtonVariant };
+type ButtonLinkProps = ComponentPropsWithRef<'a'> & { href: string; variant: ButtonVariant };
 
 function buttonClassName(variant: ButtonVariant, className?: string) {
   return className ? `${styles[variant]} ${className}` : styles[variant];

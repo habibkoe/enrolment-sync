@@ -130,7 +130,7 @@
 }
 
 @media (max-width: 760px) {
-  .reviewPanel { border-radius: 18px; padding: 15px; }
+  .reviewPanel { --panel-radius: 18px; padding: 15px; }
   .reviewHeader, .listHeading { flex-wrap: wrap; }
   .metrics { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
   .importRow { grid-template-columns: 32px minmax(0, 1fr) minmax(64px, max-content); gap: 6px; }

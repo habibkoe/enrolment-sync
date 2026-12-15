@@ -51,7 +51,7 @@ export function ReportSummary({ summary, applied, filter, busy, needsFix, onPage
         <p>{summary.snapshot.blocked
           ? 'Suspension is blocked. Provide a non-empty CSV with valid, non-conflicting rows for the selected course.'
           : `${number.format(summary.snapshot.count)} active enrolments missing from the CSV ${applied ? 'were' : 'will be'} suspended.`}</p>
-        {summary.snapshot.count > 0 && <Button variant="text" type="button" disabled={busy}
+        {summary.snapshot.count > 0 && <Button variant="text" disabled={busy}
           onClick={() => onPage(1, 'view:suspensions')}>Review affected enrolments</Button>}
       </Notice>}
     </div>

@@ -37,7 +37,7 @@ export function CsvDropZone({ file, busy, onSelect }: CsvDropZoneProps) {
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          onSelect(event.dataTransfer.files);
+          if (!busy) onSelect(event.dataTransfer.files);
         }}
       >
         <span className={styles.uploadIcon}>

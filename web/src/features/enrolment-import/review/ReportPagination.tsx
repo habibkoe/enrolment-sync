@@ -14,10 +14,10 @@ export function ReportPagination({ page, pages, busy, onPage }: ReportPagination
 
   return (
     <nav className={styles.pager} aria-label="Report pages">
-      <Button variant="secondary" type="button" disabled={busy || page <= 1}
+      <Button variant="secondary" disabled={busy || page <= 1}
         onClick={() => onPage(page - 1)}>Previous</Button>
       <span>Page {number.format(page)} of {number.format(pages)}</span>
-      <Button variant="secondary" type="button" disabled={busy || page >= pages}
+      <Button variant="secondary" disabled={busy || page >= pages}
         onClick={() => onPage(page + 1)}>Next</Button>
     </nav>
   );

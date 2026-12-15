@@ -65,6 +65,7 @@
   gap: 10px;
   margin-top: 13px;
 }
+.expandedChevron { transform: rotate(180deg); }
 .optionPanel {
   display: grid;
   justify-items: start;

@@ -55,3 +55,7 @@ web/src/
 - On an isolated Compose instance, `docker compose -p enrolment-shared-ui exec -T api php tests/postgres-preview.php` passed the CLI contract, read-only dry-run, apply, retry, snapshot, concurrency, and rollback checks. `node tests/http.mjs http://127.0.0.1:15173` passed upload, same-origin requests, filters, pagination, apply, stale preview, snapshot, and rejects. The frontend API client matched the original source after its move.
 - Headless Chrome passed desktop (1280 × 850) and mobile (360 × 800) layout checks in Light and Dark, plus the System theme setting. It verified keyboard activation of the file picker, file selection, drag-and-drop, pasted CSV, network failure and retry, snapshot course focus, filters, pagination, explicit apply, and the reject CSV link and response. The test used synthetic data on the same isolated stack.
 - Screenshots captured for PR review show the [desktop upload in Light](assets/shared-ui/desktop-upload.png) and [mobile preview in Dark](assets/shared-ui/mobile-preview.png). The preview uses synthetic data.
+
+### PR review follow-up
+
+- `npm run build` and the same isolated Compose HTTP checks passed after the review fixes. Headless Chrome verified that text links underline on hover, the shared controls expose native refs, default buttons use `type="button"`, and only the import-options chevron rotates when expanded. It also verified that a busy drop zone ignores files, normal drops still open the preview, and the review panel radius remains 25 px on desktop and 18 px on mobile.
