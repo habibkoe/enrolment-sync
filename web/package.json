@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "check:i18n": "node scripts/check-localization.mjs",
+    "build": "npm run check:i18n && tsc --noEmit && vite build"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",

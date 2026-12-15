@@ -47,12 +47,12 @@ final class ImportPreview
     {
         $records = (new CsvRecords())->read($path);
         if (!$records->valid()) {
-            throw new RuntimeException('The CSV must start with a header.');
+            throw new CsvInputError('csv_header_required', 'The CSV must start with a header.');
         }
 
         $header = array_map(static fn ($field): string => strtolower(trim($field ?? '')), $records->current());
         if (count(array_unique($header)) !== count($header) || array_diff(EnrolmentRow::FIELDS, $header)) {
-            throw new RuntimeException('The CSV header has missing or duplicate columns.');
+            throw new CsvInputError('csv_header_invalid', 'The CSV header has missing or duplicate columns.');
         }
 
         $validator = new EnrolmentRow();
@@ -63,7 +63,7 @@ final class ImportPreview
         for ($records->next(); $records->valid(); $records->next()) {
             $values = $records->current();
             if (count($values) > count($header)) {
-                throw new RuntimeException('Too many fields on CSV data row ' . $records->key() . '.');
+                throw new CsvInputError('csv_extra_fields', 'Too many fields on CSV data row ' . $records->key() . '.', ['record' => $records->key()]);
             }
 
             $row = [];

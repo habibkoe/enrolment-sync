@@ -1,5 +1,11 @@
 # Decisions
 
+## Web UI language
+
+English is the default and fallback language for the entire web application. Indonesian is available through an explicit language choice. Application-authored copy, including button and field labels, status messages, and text announced by assistive technology, must come from the shared translator and be defined under matching keys in `en.json` and `id.json`. This applies to all pages and components.
+
+The paired catalogs keep both languages complete as the interface changes. Imported values and filenames remain data. API and CLI identifiers and CSV headers remain stable. The web interface translates the labels and messages it presents for them. Hardcoded UI copy and missing translations block approval under the [PR review rules](docs/PR_REVIEW.md#localization).
+
 ## Enrolments missing from a CSV
 
 The brief treats the CSV as the source of truth. A CSV can represent a partial export or a complete snapshot, and the file alone does not establish its scope.
