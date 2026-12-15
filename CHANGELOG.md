@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 07:18 WITA — Local testing before a testing PR
+
+#### Changed
+
+- Require end-to-end local verification of the changed feature on the task branch before opening a PR into `develop`. Record the tested commit, steps, and results in the plan.
+
 ### 2026-12-16 06:27 WITA — Adaptive import preview
 
 #### Changed
