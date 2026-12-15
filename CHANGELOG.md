@@ -1,0 +1,25 @@
+# Changelog — Enrolment Sync
+
+Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+08:00). The newest entries appear first.
+
+## [Unreleased]
+
+### 2026-12-15 15:41 WITA — Initial challenge implementation
+
+The first four commits record the implementation that existed when Git was initialized.
+
+#### Added
+
+- Added a shared CSV import core for PHP CLI, the HTTP API, and the React application.
+- Added dry-run previews, row validation, downloadable rejects, and transactional apply. Operators can confirm a complete course snapshot to suspend enrolments absent from that snapshot.
+- Added a web workflow with file selection, drag-and-drop, pasted CSV, upload progress, result counts, and filters.
+- Added Docker Compose configuration, setup documentation, and automated checks for retries, concurrent imports, rollback, and 200,000-row files under PHP's 128 MB memory limit.
+
+#### Fixed
+
+- Preserved the browser's Host when proxying API requests so valid same-origin uploads succeed.
+- Increased PHP's HTTP execution limit to 120 seconds after a 200,000-row apply exceeded the default 30 seconds in local testing.
+
+#### Security
+
+- Bound the web service to localhost and kept PostgreSQL on the Compose network. The HTTP API limits uploads to 64 MiB and prefixes formula-like values in reject CSVs for spreadsheet review.
