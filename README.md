@@ -2,6 +2,8 @@
 
 Enrolment Sync imports CSV enrolments into PostgreSQL 16. The React web interface and the PHP 8.4 CLI use the same validation, preview, and apply rules.
 
+See the [team workflow](CONTRIBUTING.md) for planning tasks, creating branches, and opening pull requests.
+
 ## Run with Docker Compose
 
 From the repository root, run:
