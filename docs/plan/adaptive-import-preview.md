@@ -2,7 +2,7 @@
 
 | Assignee | Plan date (WITA) | Branch | Status |
 | --- | --- | --- | --- |
-| Habib (review), Codex (implementation after approval) | 2026-12-16 | `feature/adaptive-import-preview` | Implemented and verified locally. Test-server QA pending. |
+| Habib | 2026-12-16 | `feature/adaptive-import-preview` | Implemented and verified locally. Test-server QA pending. |
 
 ## Goal
 

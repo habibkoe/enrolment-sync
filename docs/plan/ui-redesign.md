@@ -1,5 +1,7 @@
 # Upload and review redesign
 
+- Assignee — Habib
+
 The redesign was implemented and verified on 15 December 2026 (WITA) on `feature/reactive-upload-ui`. The goal was to make it easy for operators to submit a CSV, review the proposed changes, and confirm an import.
 
 ## Visual direction
