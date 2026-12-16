@@ -98,3 +98,22 @@ The December 16, 2026 check ran the feature based on `d890658` on a fresh Postgr
 | Moodle boundary | The [Moodle role documentation](https://docs.moodle.org/502/en/Assign_roles#Multiple_assignments) describes simultaneous roles for a user. The [Enrolment API](https://moodledev.io/docs/5.2/apis/subsystems/enrol) distinguishes enrolment from contextual role assignment. The project test verifies the PostgreSQL importer and leaves deployment against an institution's Moodle instance for staging with its role and identity rules. |
 
 Institutional Moodle staging QA is pending.
+
+## Reviewer setup verification
+
+On December 16, 2026 WITA, repeat the documented setup on `feature/import-preview-repair` from a clean export of `c36a99c`. Stop existing demo containers and Docker Desktop before starting the engine again. Use the default web port and a new Compose project with an empty database. Preserve the volumes from earlier checks.
+
+Verify Compose startup, the web page, database readiness, the sample CLI dry-run, and the documented PHP and HTTP checks, including the 200,000-row import. Record actual output and any setup issue a reviewer could encounter. Check the evidence against the [product decisions](../../DECISIONS.md), [PR standards](../PR_REVIEW.md), and [documented checks](../../README.md#run-checks).
+
+The cold check used a `git archive` export, Docker Linux engine 29.10.1, and Compose project `enrolment-review-c36a99c`. No containers or project ports were active and the `docker-desktop` WSL distribution was stopped before startup. The Compose build reused available image layers and created a new PostgreSQL volume. First-time dependency downloads from an empty Docker cache were outside this run.
+
+| Check | Result |
+| --- | --- |
+| `docker compose -p enrolment-review-c36a99c up -d --build --wait --wait-timeout 120` | Started API, web, and PostgreSQL 16.16. The web page and `GET /api/health` returned HTTP 200 on port 5173. |
+| Sample CLI dry-run | Returned 32 creates, two skips, and two conflicts. The enrolments table still had zero rows. |
+| PHP preview tests and web build | Both preview checks passed, including 200,000 JSON results with a 2.00 MiB PHP peak. The frontend build passed localization and TypeScript checks. |
+| `php tests/postgres-preview.php` in the API container | Passed the CLI contract, stored version checks, repeat apply, snapshot handling, competing writers, and rollback. |
+| `node tests/http.mjs http://127.0.0.1:5173 --large` | Passed standard HTTP cases and the 200,000-row preview, bulk repair, role selection, apply retry, re-import, and rejects tests. PHP 8.4.28 reported `memory_limit=128M`. |
+| Browser sample | File selection opened the preview with 32 of 36 rows ready. Fix all corrected one email and apply created 33 enrolments. The browser downloaded `rejects.csv` for the remaining rows. Requests briefly queued during the large-file test, so the README advises running the manual demo after it finishes. |
+
+After verification, the QA stack and Docker Desktop were stopped. No Docker container or project port remained active. All Compose volumes were preserved.

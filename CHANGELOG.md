@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 11:29 WITA — Reviewer startup prerequisites
+
+#### Changed
+
+- Documented Docker engine readiness, first-build image access, the default web port, and request queuing during the large HTTP check.
+
 ### 2026-12-16 10:01 WITA — Operational import checks
 
 #### Changed

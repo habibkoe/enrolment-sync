@@ -6,6 +6,9 @@ See the [team workflow](CONTRIBUTING.md) for planning tasks, creating branches, 
 
 ## Run with Docker Compose
 
+> [!IMPORTANT]
+> Start Docker and wait until `docker info` succeeds. On Windows, use Docker Desktop with the Linux engine. Docker must be able to pull the base images on the first build. If port `5173` is already in use, set `WEB_PORT` to a free port and use that port in the app and test URLs.
+
 From the repository root, run:
 
 ```sh
@@ -81,7 +84,7 @@ php tests/postgres-preview.php
 node tests/http.mjs http://127.0.0.1:5173
 ```
 
-The first two checks use temporary files without requiring PostgreSQL. The PostgreSQL check creates and removes a private test schema in the configured database. Use a test database with permission to create schemas. Run the PHP checks with `docker compose exec api` to use the Compose services. The HTTP check needs the web stack running and creates synthetic enrolments, so point it at a disposable test instance.
+The first two checks use temporary files without requiring PostgreSQL. The PostgreSQL check creates and removes a private test schema in the configured database. Use a test database with permission to create schemas. Run the PHP checks with `docker compose exec api` to use the Compose services. The HTTP check needs the web stack running and creates synthetic enrolments, so point it at a disposable test instance. Let `--large` finish before using the same web stack for a manual demo. The PHP development server can queue other requests while processing a large CSV.
 
 On PHP 8.4.28 and PostgreSQL 16.16, a CLI dry-run with an empty database produced 200,000 verified JSON results under `memory_limit=128M`. Under the same limit, apply stored all 200,000 enrolments and a second apply reported all 200,000 as unchanged. The PostgreSQL check also covers two competing writers, snapshot confirmation and scope, and rollback after a failure in the second write batch.
 
