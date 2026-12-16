@@ -6,6 +6,9 @@ See the [team workflow](CONTRIBUTING.md) for planning tasks, creating branches, 
 
 ## Run with Docker Compose
 
+> [!IMPORTANT]
+> Start Docker and wait until `docker info` succeeds. On Windows, use Docker Desktop with the Linux engine. Docker must be able to pull the base images on the first build. If port `5173` is already in use, set `WEB_PORT` to a free port and use that port in the app and test URLs.
+
 From the repository root, run:
 
 ```sh
@@ -21,9 +24,9 @@ Set `WEB_PORT`, `DB_NAME`, `DB_USER`, or `DB_PASSWORD` in the environment or a l
 ## Use the web interface
 
 1. Click anywhere in the dashed area or drop one CSV up to 64 MiB. You can also paste CSV text with its header. File selection starts upload and preview automatically.
-2. In the preview, filter by result or reason and expand an update to see the fields that would change.
+2. In the preview, filter by result or reason and expand an update to see its field changes. Use **Fix** or **Fix all** when an automatic correction is available. Use **Edit here** to supply a missing or ambiguous value, or **Resolve role conflict** to compare the rows and select one. The latest correction can be undone before apply.
 3. Apply the import. The result includes created, updated, unchanged, skipped, and conflicting counts. The synchronised percentage is created plus updated plus unchanged, divided by all data rows. Snapshot suspensions are reported separately.
-4. Download `rejects.csv` to find rows to fix. It includes the source data, row number, and reason code. The export prefixes spreadsheet formula-like values with an apostrophe for safer review. Verify and correct the values in the source CSV before re-importing.
+4. Download `rejects.csv` for unresolved input errors and conflicts. It includes the effective values for those rows, their original row number, and the reason code. The export prefixes spreadsheet formula-like values with an apostrophe for safer review. Update the source system or CSV if the same correction should carry over to a future export.
 
 For a complete course snapshot, open **Import options**, select **Complete list for one course**, and enter its course code. A changed preview must be reviewed again before apply. The theme control offers Light, Dark, and System, which follows the device setting. The web interface is a localhost reviewer demo. Uploads and reports expire after 24 hours and are cleaned up when later uploads arrive.
 
@@ -32,11 +35,18 @@ For a complete course snapshot, open **Import options**, select **Complete list 
 | Endpoint | Behaviour |
 | --- | --- |
 | `POST /api/imports` | Upload multipart `file` and optional `snapshot_course`. Returns the preview and its ID. |
-| `GET /api/imports/{id}` | Read the current preview or result. Supports `page`, `action`, `reason`, and `view=suspensions`. |
+| `GET /api/imports/{id}` | Read the current preview or result. Supports `page`, `action`, `reason`, `related=<line>`, `view=fixed`, and `view=suspensions`. |
+| `POST /api/imports/{id}/repair` | Send the current preview `token` and a `mode` of `fix`, `all`, `edit`, `choose_role`, or `undo`. Supply `line` for row actions and `field` and `value` for an edit. Returns the revised preview. |
 | `POST /api/imports/{id}/apply` | Confirm the preview with its `summary.token` as JSON `{"token":"..."}`. Returns HTTP 409 if stored data changed and the preview was refreshed. |
 | `GET /api/imports/{id}/rejects` | Download the applied report's invalid and conflicting rows as CSV. |
 
 POST requests use the `X-Import-Request: 1` header. The browser and API use one origin through Vite.
+
+## Operational scope
+
+This importer uses its own PostgreSQL schema with one role per email and course. Apply writes to that schema. The web setup uses the PHP development server and is intended for localhost use. Corrections are specific to an upload preview and its applied report, which expires with the upload. Source systems retain their own records and must receive any correction intended for future exports. [PHP built-in server manual](https://www.php.net/manual/en/features.commandline.webserver.php)
+
+A live Moodle deployment needs a Moodle integration that maps users, courses, enrolment methods, and role assignments. Confirm the institution's role model first. Moodle supports simultaneous role assignments in the same course. [Moodle Enrolment API](https://moodledev.io/docs/5.2/apis/subsystems/enrol) · [Moodle role assignments](https://docs.moodle.org/502/en/Assign_roles#Multiple_assignments)
 
 ## Preview a file
 
@@ -74,7 +84,7 @@ php tests/postgres-preview.php
 node tests/http.mjs http://127.0.0.1:5173
 ```
 
-The first two checks use temporary files without requiring PostgreSQL. The PostgreSQL check creates and removes a private test schema in the configured database. Use a test database with permission to create schemas. Run the PHP checks with `docker compose exec api` to use the Compose services. The HTTP check needs the web stack running and creates synthetic enrolments, so point it at a disposable test instance.
+The first two checks use temporary files without requiring PostgreSQL. The PostgreSQL check creates and removes a private test schema in the configured database. Use a test database with permission to create schemas. Run the PHP checks with `docker compose exec api` to use the Compose services. The HTTP check needs the web stack running and creates synthetic enrolments, so point it at a disposable test instance. Let `--large` finish before using the same web stack for a manual demo. The PHP development server can queue other requests while processing a large CSV.
 
 On PHP 8.4.28 and PostgreSQL 16.16, a CLI dry-run with an empty database produced 200,000 verified JSON results under `memory_limit=128M`. Under the same limit, apply stored all 200,000 enrolments and a second apply reported all 200,000 as unchanged. The PostgreSQL check also covers two competing writers, snapshot confirmation and scope, and rollback after a failure in the second write batch.
 

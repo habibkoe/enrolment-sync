@@ -20,9 +20,11 @@ final class ImportRunner
         ?string $previewToken,
         ?callable $record = null,
         ?callable $complete = null,
+        ?callable $overrides = null,
+        bool $inspectRepairs = false,
     ): mixed {
         $preview = new ImportPreview();
-        $stage = $preview->prepare($path);
+        $stage = $preview->prepare($path, $overrides, $inspectRepairs);
         $result = tmpfile();
         $changes = $dryRun ? null : tmpfile();
         if ($result === false || $changes === false) {
@@ -48,9 +50,9 @@ final class ImportRunner
             $allowed = true;
             $count = 0;
             $results = (static function () use (
-                $preview, $stage, $lookup, $changes, $hash, $snapshotCourse, $record, &$allowed, &$count,
+                $preview, $stage, $lookup, $changes, $hash, $snapshotCourse, $record, $inspectRepairs, &$allowed, &$count,
             ): Generator {
-                foreach ($preview->details($stage, $lookup) as $decision) {
+                foreach ($preview->details($stage, $lookup, $inspectRepairs) as $decision) {
                     ++$count;
                     ['result' => $row, 'incoming' => $incoming] = $decision;
                     if ($record !== null) {
@@ -62,7 +64,8 @@ final class ImportRunner
                                 && $incoming['course_code'] === $snapshotCourse
                                 && $row['action'] !== 'conflict';
                         }
-                        hash_update($hash, json_encode($decision, JSON_THROW_ON_ERROR) . "\n");
+                        $fingerprint = array_intersect_key($decision, array_flip(['result', 'incoming', 'stored', 'field']));
+                        hash_update($hash, json_encode($fingerprint, JSON_THROW_ON_ERROR) . "\n");
                     }
                     if ($changes !== null && in_array($row['action'], ['create', 'update'], true)) {
                         PreviewOutput::append($changes, json_encode($incoming, JSON_THROW_ON_ERROR) . "\n");

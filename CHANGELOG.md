@@ -4,6 +4,43 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 11:29 WITA — Reviewer startup prerequisites
+
+#### Changed
+
+- Documented Docker engine readiness, first-build image access, the default web port, and request queuing during the large HTTP check.
+
+### 2026-12-16 10:01 WITA — Operational import checks
+
+#### Changed
+
+- Extended HTTP regression coverage for one person in multiple courses, retry and re-import, and a large file with automatic repairs and a role conflict.
+- Documented preview corrections and the PostgreSQL importer's operational scope for a future Moodle integration.
+
+### 2026-12-16 09:53 WITA — Role conflict resolution in preview
+
+#### Added
+
+- Added a role conflict view with source values and an action to use one row for the entire enrolment. The preview identifies the selected row and the skipped alternatives, and the operator can undo the choice before apply.
+
+### 2026-12-16 09:40 WITA — Repeated email domains and repair controls
+
+#### Added
+
+- Added automatic repair for one exact duplicate email domain when the corrected row passes validation and the existing identity and freshness checks.
+
+#### Changed
+
+- Placed compact Fix all inside the review accordion header before the count and chevron. Fix and Fix all appear only when eligible.
+- Reduced the size of the row-level Fix action and aligned Save edit with its input.
+
+### 2026-12-16 09:05 WITA — CSV corrections in the import preview
+
+#### Added
+
+- Added Fix and Fix all for eligible CSV formatting issues, inline field edits, and an action to undo the last correction.
+- Moved corrected rows that pass validation to Ready data with correction details. Grouped related role conflicts and retained corrections in the applied report and remaining rejected rows.
+
 ### 2026-12-16 08:35 WITA — Import preview accordion spacing
 
 #### Fixed
