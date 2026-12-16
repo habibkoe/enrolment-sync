@@ -64,3 +64,19 @@ The candidate approved implementation after the brainstorming and planning revie
 | Final diff review | Verified that grouped requests are opt-in, row selection uses the existing actions, and API pagination inputs are validated. The existing action and reason filters, results, snapshot view, same-origin checks, and apply contract use their original paths. |
 
 Test-server QA is pending. The release PR requires passing evidence from the testing PR.
+
+## Preview toolbar follow-up
+
+Staging feedback asks for the filter to sit at the right of **Apply import** on the same toolbar. Record the layout correction on `feature/adaptive-import-preview`. Keep the result and suspension headings, and let both controls fit on narrow screens. The row grouping, filter values, and apply behaviour are unchanged.
+
+Verify the desktop and mobile toolbar, then upload mixed data, change the reason filter, return to all rows, and apply synthetic data on the local feature-branch stack. Also verify the empty preview and the suspension view so their navigation remains usable. Run the frontend build and the HTTP integration checks before any testing PR.
+
+Local verification passed on the feature-branch worktree based on `367522e`. Chromium verified same-row alignment at 1,440 px and 390 px, including the longer snapshot action. It also verified all four preview layouts, group pagination, filter retry, ordinary apply, and snapshot suspension with synthetic enrolments. The frontend build and `node tests/http.mjs http://127.0.0.1:5191` passed. The desktop and mobile screenshots above show the revised toolbar. The toolbar follow-up is pending staging QA.
+
+## Preview scrolling follow-up
+
+On the local feature-branch stack, opening Ready data with the sample CSV increased the document scroll height from 900 px to 2,488 px while the panel stayed within the 900 px viewport. The same behaviour was reproduced on staging. Use a single scrollable list area for desktop. On narrow or short viewports, scroll the report panel so the header and results remain accessible. Keep the panel compact when the open sections fit, and verify that the document cannot scroll below it.
+
+Test the sample CSV before and after expanding Ready data. Verify the outer document scroll height, access to the final row, keyboard scrolling, filtering, pagination, and ordinary and snapshot apply on the local feature-branch stack.
+
+Local Chromium verification passed at 1,440 × 900, 1,920 × 1,080, 1,280 × 660, 390 × 844, and 320 × 568. Opening Ready data left the document at viewport height, with one internal scrolling area and access to the last row. The desktop panel ended immediately after the collapsed group, and keyboard scrolling reached the end of the expanded list. The [desktop evidence](assets/adaptive-import-preview/desktop-en-dark.png) shows the sample with both groups open. Browser checks for all layouts, filtering, retries, pagination, ordinary apply, and snapshot suspension passed. The frontend build, HTTP integration suite, and diff checks also passed. The scrolling follow-up has been verified locally and is pending staging QA.

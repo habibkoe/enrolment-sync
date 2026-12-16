@@ -81,6 +81,19 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
   const reasonOptions = issues.map(([reason]) =>
     <option key={reason} value={`reason:${reason}`}>{t(reasonKey(reason))}</option>,
   );
+  const filterControl = (
+    <label className={styles.reportFilter}>
+      {t('report.filter')}
+      <select value={filter} disabled={busy} onChange={(event) => onPage(1, event.target.value)}>
+        <option value="">{t('report.all')}</option>
+        {applied ? <>{actionOptions(actions)}{reasonOptions}</> : <>
+          <optgroup label={t('report.group_ready')}>{actionOptions(readyActions)}</optgroup>
+          <optgroup label={t('report.group_review')}>{actionOptions(reviewActions)}{reasonOptions}</optgroup>
+        </>}
+        {summary.snapshot && <option value="view:suspensions">{t('report.suspensions')}</option>}
+      </select>
+    </label>
+  );
 
   return (
     <section className={styles.reviewPanel} aria-labelledby="report-title">
@@ -103,7 +116,7 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
 
       <ReportSummary summary={summary} applied={applied} filter={filter} busy={busy} needsFix={needsFix} onPage={onPage} />
 
-      <div className={styles.reviewActions}>
+      <div className={applied ? styles.reviewActions : styles.previewActions}>
         {applied && needsFix > 0 && <ButtonLink variant="secondary" href={rejectsUrl(report.id)}
           download aria-disabled={busy} onClick={(event) => {
             event.preventDefault();
@@ -117,29 +130,23 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
           {summary.snapshot && summary.snapshot.count > 0
             ? t('report.apply_suspend', { count: summary.snapshot.count }) : t('report.apply')}
         </Button>}
+        {!applied && !emptyPreview && filterControl}
         {stage && <span className={styles.actionStatus} role="status">
           {t(statusKeys[stage])}
         </span>}
       </div>
 
       {!emptyPreview && <>
-        <div className={styles.listHeading}>
-          {(showSuspensions || applied) && <h2>{t(showSuspensions ? 'report.suspension_details' : 'report.details')}</h2>}
-          {!applied && !showSuspensions && !groups && <h2 className={styles.flatGroupHeading}>
-            {singleTitle}
-            {!filter && <span className={styles.groupCount}>{plural('report.group_count', summary.total)}</span>}
-          </h2>}
-          <label>{t('report.filter')} <select value={filter} disabled={busy} onChange={(event) => onPage(1, event.target.value)}>
-            <option value="">{t('report.all')}</option>
-            {applied ? <>{actionOptions(actions)}{reasonOptions}</> : <>
-              <optgroup label={t('report.group_ready')}>{actionOptions(readyActions)}</optgroup>
-              <optgroup label={t('report.group_review')}>{actionOptions(reviewActions)}{reasonOptions}</optgroup>
-            </>}
-            {summary.snapshot && <option value="view:suspensions">{t('report.suspensions')}</option>}
-          </select></label>
-        </div>
+        {(applied || showSuspensions || !groups) && <div className={styles.listHeading}>
+          {applied || showSuspensions ? <h2>{t(showSuspensions ? 'report.suspension_details' : 'report.details')}</h2>
+            : <h2 className={styles.flatGroupHeading}>
+              {singleTitle}
+              {!filter && <span className={styles.groupCount}>{plural('report.group_count', summary.total)}</span>}
+            </h2>}
+          {applied && filterControl}
+        </div>}
         {groups && !filter ? (
-          <div className={styles.previewGroups} key={report.id}>
+          <div className={styles.previewGroups} key={report.id} tabIndex={0} role="region" aria-label={t('report.rows')}>
             <PreviewGroup group="review" count={reviewCount} data={groups.review}
               busy={busy} onPage={(page) => onPage(page, '', 'review')} />
             <PreviewGroup group="ready" count={readyCount} data={groups.ready}

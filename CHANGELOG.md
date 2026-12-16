@@ -4,6 +4,31 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 08:35 WITA — Import preview accordion spacing
+
+#### Fixed
+
+- Added space between expanded accordion headings and the first preview row in both colour themes.
+
+### 2026-12-16 08:25 WITA — Moodle-inspired colour themes
+
+#### Changed
+
+- Updated the import workspace with cool light surfaces, navy dark surfaces, blue controls, and the Moodle orange primary action. Refined focus, selection, and report status colours in both themes.
+
+### 2026-12-16 07:26 WITA — Import preview toolbar
+
+#### Changed
+
+- Aligned the preview filter to the right of the apply action in a single toolbar.
+- Kept scrolling within the preview content, prevented extra page scroll when Ready data opens, and sized the panel to its content when the groups fit.
+
+### 2026-12-16 07:18 WITA — Local testing before a testing PR
+
+#### Changed
+
+- Require end-to-end local verification of the changed feature on the task branch before opening a PR into `develop`. Record the tested commit, steps, and results in the plan.
+
 ### 2026-12-16 06:27 WITA — Adaptive import preview
 
 #### Changed
