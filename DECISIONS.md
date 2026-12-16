@@ -1,5 +1,13 @@
 # Decisions
 
+## MCP import workflow
+
+The optional stdio adapter calls the loopback HTTP API. This keeps CSV validation, report pagination, repair rules, snapshot safeguards, and transactional writes in the existing import core. The MCP process uses the same `WEB_PORT` as the local Compose application.
+
+An import in MCP receives a process-local ID and an opaque token tied to its current API preview revision. Apply uses the copy of the CSV that the API stored during preview. Repair issues a new token, and a stale apply requires the operator to read the refreshed report before trying again. A retry with the accepted token returns the API's saved result. Restarting the MCP process requires a fresh preview. These choices keep confirmation tied to the same upload without introducing a second persistent job store.
+
+MCP returns one report page per call and saves rejects in a unique local directory. Report contents are visible to the MCP client, so reviewer demonstrations use synthetic CSVs. Operator confirmation happens in the client before `apply_import`, and the server requires the reviewed token before asking the API to write.
+
 ## Web UI language
 
 English is the default and fallback language for the entire web application. Indonesian is available through an explicit language choice. Application-authored copy, including button and field labels, status messages, and text announced by assistive technology, must come from the shared translator and be defined under matching keys in `en.json` and `id.json`. This applies to all pages and components.
