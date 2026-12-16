@@ -27,6 +27,8 @@ function RowDetail({ row }: { row: Row }) {
           field: t(fieldKey(row.field)),
         }) : t(reasonKey(issue))}</strong>
         <p>{t(reasonKey(issue, true))}</p>
+        {issue === 'role_conflict_resolved' && row.role_choice !== undefined
+          && <p>{t('report.role_choice_used', { line: row.role_choice })}</p>}
         {row.role && <p>{t('report.conflict_role', { role: t(`role.${row.role}`) })}</p>}
         {row.repair_hint && <p>{t(row.repair_hint === 'collision' ? 'report.fix_collision' : 'report.fix_stale')}</p>}
       </div>}
@@ -61,6 +63,34 @@ function RowDetail({ row }: { row: Row }) {
           </div>)}
         </dl>
       </details>}
+    </>
+  );
+}
+
+function ConflictChoice({ row, format, busy, onRepair }: {
+  row: Row;
+  format: Intl.DateTimeFormat;
+  busy: boolean;
+  onRepair: (operation: RepairOperation) => void;
+}) {
+  const { t } = useLocale();
+  const { line, conflict } = row;
+  if (line === undefined) return null;
+
+  return (
+    <>
+      {conflict && <dl className={styles.conflictFields}>
+        <div><dt>{t('field.status')}</dt><dd>{t(`status.${conflict.status}`)}</dd></div>
+        {(['starts_at', 'ends_at', 'source_updated_at'] as const).map((field) =>
+          <div key={field}>
+            <dt>{t(fieldKey(field))}</dt>
+            <dd><time dateTime={conflict[field]}>{format.format(new Date(conflict[field]))}</time></dd>
+          </div>,
+        )}
+      </dl>}
+      {conflict?.can_choose === false ? <p className={styles.muted}>{t('report.role_choice_stale')}</p>
+        : <Button variant="secondary" className={styles.conflictChoice} disabled={busy}
+          onClick={() => onRepair({ mode: 'choose_role', line })}>{t('report.use_conflict_row')}</Button>}
     </>
   );
 }
@@ -106,13 +136,19 @@ type ReportRowsProps = {
   applied?: boolean;
   showSuspensions?: boolean;
   loading: boolean;
+  resolvingConflict?: boolean;
   label?: string;
   onRepair: (operation: RepairOperation) => void;
   onRelated?: (line: number) => void;
 };
 
-export function ReportRows({ rows, applied = false, showSuspensions, loading, label, onRepair, onRelated }: ReportRowsProps) {
-  const { t } = useLocale();
+export function ReportRows({
+  rows, applied = false, showSuspensions, loading, label, onRepair, onRelated, resolvingConflict,
+}: ReportRowsProps) {
+  const { t, locale } = useLocale();
+  const conflictTime = resolvingConflict ? new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Pacific/Auckland',
+  }) : null;
 
   return (
     <div className={styles.listScroll} tabIndex={0} role="region" aria-label={label ?? t('report.rows')} aria-busy={loading}>
@@ -139,13 +175,19 @@ export function ReportRows({ rows, applied = false, showSuspensions, loading, la
                   .map((kind) => <span key={kind} className={`${styles.badge} ${styles.repairBadge}`}>
                     {t(kind === 'manual' ? 'report.repair_manual' : 'report.repair_auto')}
                   </span>)}
+                {row.repaired && row.role_choice === row.line && row.role && <span
+                  className={`${styles.badge} ${styles.repairBadge}`}>
+                  {t('report.role_choice_badge', { role: t(`role.${row.role}`) })}
+                </span>}
               </div>
               <div className={styles.rowDetail}>
                 <RowDetail row={row} />
+                {row.reason === 'role_conflict_in_file' && conflictTime
+                  && <ConflictChoice row={row} format={conflictTime} busy={loading} onRepair={onRepair} />}
                 {row.reason === 'role_conflict_in_file' && row.line !== undefined && onRelated && <Button
                   variant="text" disabled={loading} onClick={() => {
                     if (row.line !== undefined) onRelated(row.line);
-                  }}>{t('report.related_conflicts')}</Button>}
+                  }}>{t(applied ? 'report.related_conflicts' : 'report.resolve_role_conflict')}</Button>}
                 {!applied && row.line !== undefined && (row.can_fix || row.edit) && <div className={styles.rowRepair}>
                   {row.can_fix && <Button variant="secondary" className={styles.compactFix} disabled={loading} onClick={() => {
                     if (row.line !== undefined) onRepair({ mode: 'fix', line: row.line });

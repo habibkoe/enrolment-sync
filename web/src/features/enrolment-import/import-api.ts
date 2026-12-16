@@ -3,10 +3,10 @@ import type { MessageKey, MessageParameters } from '../../i18n/translator';
 
 export type Action = 'create' | 'update' | 'unchanged' | 'skip' | 'conflict';
 export type RepairOperation =
-  | { mode: 'fix'; line: number }
+  | { mode: 'fix' | 'choose_role'; line: number }
   | { mode: 'edit'; line: number; field: string; value: string }
   | { mode: 'all' | 'undo' };
-export type RepairEvent = { mode: RepairOperation['mode']; count: number; reason?: string };
+export type RepairEvent = { mode: RepairOperation['mode']; count: number; reason?: string; line?: number };
 
 export type Row = {
   line?: number;
@@ -16,6 +16,14 @@ export type Row = {
   course_code: string | null;
   field?: string | null;
   role?: 'student' | 'teacher' | 'assistant';
+  role_choice?: number;
+  conflict?: {
+    status: 'active' | 'suspended';
+    starts_at: string;
+    ends_at: string;
+    source_updated_at: string;
+    can_choose: boolean | null;
+  };
   changes?: Record<string, { before: string; after: string }>;
   edit?: Record<string, string>;
   can_fix?: boolean;

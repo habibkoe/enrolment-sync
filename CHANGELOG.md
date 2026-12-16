@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 09:53 WITA — Role conflict resolution in preview
+
+#### Added
+
+- Added a role conflict view with source values and an action to use one row for the entire enrolment. The preview identifies the selected row and the skipped alternatives, and the operator can undo the choice before apply.
+
 ### 2026-12-16 09:40 WITA — Repeated email domains and repair controls
 
 #### Added

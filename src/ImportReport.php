@@ -57,6 +57,9 @@ final class ImportReport
             if ($operation !== null && in_array($operation['mode'], ['fix', 'all'], true)) {
                 $this->repairs->verifySelected();
             }
+            if (($operation['mode'] ?? null) === 'choose_role' && $this->rowReason($operation['line']) !== null) {
+                throw new PreviewChanged('The selected role row no longer qualifies.');
+            }
             $this->database->commit();
             return $changed;
         } finally {
@@ -84,6 +87,15 @@ final class ImportReport
         ];
         if ($row['reason'] === 'role_conflict_in_file') {
             $details['role'] = $incoming['role'];
+            $details['conflict'] = [
+                ...array_intersect_key($incoming, array_flip(['status', 'starts_at', 'ends_at', 'source_updated_at'])),
+                'can_choose' => $decision['can_choose'],
+            ];
+        }
+        if ($decision['role_choice'] !== null) {
+            $details['role_choice'] = $decision['role_choice'];
+            $details['role'] = $incoming['role'] ?? null;
+            $details['repaired'] = $row['reason'] === 'ok';
         }
         if ($decision['review'] !== null) {
             $details['edit'] = json_decode($decision['review'], true, flags: JSON_THROW_ON_ERROR);
@@ -169,11 +181,7 @@ final class ImportReport
                 'ready' => " WHERE action IN ('create', 'update', 'unchanged')",
                 'review' => " WHERE action NOT IN ('create', 'update', 'unchanged')",
                 'fixed' => " WHERE reason = 'ok' AND json_extract(details, '$.repaired') = 1",
-                'related' => " WHERE reason = 'role_conflict_in_file'
-                    AND (json_extract(details, '$.email'), json_extract(details, '$.course_code')) = (
-                        SELECT json_extract(details, '$.email'), json_extract(details, '$.course_code')
-                        FROM rows WHERE line = ? AND reason = 'role_conflict_in_file'
-                    )",
+                'related' => ' WHERE ' . ImportRepairs::CONFLICT_GROUP,
                 default => $field === null ? '' : " WHERE {$field} = ?",
             };
             $query = "SELECT * FROM rows{$where} ORDER BY line LIMIT ? OFFSET ?";
@@ -206,7 +214,9 @@ final class ImportReport
     public function rejects(string $source, $stream, self $preview): void
     {
         $issues = $this->database->query(
-            "SELECT line, reason FROM rows WHERE action = 'conflict' OR (action = 'skip' AND reason NOT IN ('duplicate_in_file', 'stale_source')) ORDER BY line",
+            "SELECT line, reason FROM rows WHERE action = 'conflict'
+                OR (action = 'skip' AND reason NOT IN ('duplicate_in_file', 'stale_source', 'role_conflict_resolved'))
+                ORDER BY line",
         );
         $next = $issues->fetch(PDO::FETCH_ASSOC);
         $columns = 0;

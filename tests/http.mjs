@@ -266,6 +266,99 @@ assert.equal((await upload([row(repairEmail('email-repeat'))])).rows[0].action, 
 assert.equal((await apply(correctedEmail)).rows[0].email, repairEmail('email-repeat'));
 assert.equal((await upload([row(repairEmail('email-repeat'))])).rows[0].action, 'unchanged');
 
+const conflictEmail = repairEmail('role-choice');
+const anotherConflict = repairEmail('role-choice-other');
+const chosenRow = row(conflictEmail, course, '2026-02-02T08:00:00', '', 'teacher')
+  .replace('"active"', '"suspended"').replace('2026-04-20T12:00:00', '2026-05-20T12:00:00');
+const roleChoices = await upload([
+  row(conflictEmail, course, '2026-02-01T08:00:00', '', 'assistant'),
+  chosenRow,
+  row(anotherConflict, course, '2026-02-01T08:00:00', '', 'assistant'),
+  row(anotherConflict, course, '2026-02-01T08:00:00', '', 'teacher'),
+  row(repairEmail('without-conflict')),
+], '', { grouped: true });
+const options = (await readReport(roleChoices, '?related=1')).rows;
+assert.deepEqual(options.map(({ line, role, conflict }) => [line, role, conflict.status, conflict.can_choose]), [
+  [1, 'assistant', 'active', true], [2, 'teacher', 'suspended', true],
+]);
+assert.notEqual(options[0].conflict.ends_at, options[1].conflict.ends_at);
+assert.equal((await repair(roleChoices, { mode: 'choose_role', line: 5 }, 409)).error_code, 'repair_unavailable');
+const roleChosen = await repair(roleChoices, { mode: 'choose_role', line: 2 });
+assert.deepEqual(roleChosen.repair_event, { mode: 'choose_role', count: 1, line: 2 });
+assert.equal(roleChosen.groups.ready.rows[0].role_choice, 2);
+assert.equal(roleChosen.groups.ready.rows[0].repaired, true);
+assert.equal(roleChosen.rows[0].reason, 'role_conflict_resolved');
+assert.equal(roleChosen.rows[0].role_choice, 2);
+assert.equal(roleChosen.rows[2].reason, 'role_conflict_in_file');
+assert.equal((await repair(roleChoices, { mode: 'choose_role', line: 1 }, 409)).error_code, 'preview_changed');
+const secondChoice = await repair(roleChosen, { mode: 'choose_role', line: 3 });
+const secondUndone = await repair(secondChoice, { mode: 'undo' });
+assert.equal(secondUndone.rows[0].reason, 'role_conflict_resolved');
+assert.equal(secondUndone.rows[2].reason, 'role_conflict_in_file');
+const bothResolved = await repair(secondUndone, { mode: 'choose_role', line: 4 });
+assert.equal((await upload([chosenRow])).rows[0].action, 'create');
+const appliedRoles = await apply(bothResolved);
+assert.equal(appliedRoles.rows[1].role, 'teacher');
+assert.equal(appliedRoles.rows[0].reason, 'role_conflict_resolved');
+assert.equal((await upload([chosenRow])).rows[0].action, 'unchanged');
+const roleRejects = (await request(`/api/imports/${bothResolved.id}/rejects`)).body;
+assert.equal(roleRejects.trim().split('\n').length, 1);
+
+const reopenedEmail = repairEmail('role-reopened');
+const originalConflict = await upload([
+  row(reopenedEmail, course, '2026-02-01T08:00:00', '', 'assistant'),
+  row(reopenedEmail, course, '2026-02-01T08:00:00', '', 'teacher'),
+  row('malformed email'),
+]);
+const firstRole = await repair(originalConflict, { mode: 'choose_role', line: 2 });
+const reopened = await repair(firstRole, { mode: 'edit', line: 3, field: 'email', value: reopenedEmail });
+assert.deepEqual((await readReport(reopened, '?related=2')).rows.map(({ line }) => line), [2, 3]);
+const replacedChoice = await repair(reopened, { mode: 'choose_role', line: 3 });
+assert.deepEqual(replacedChoice.rows.map(({ role_choice }) => role_choice), [3, 3, 3]);
+assert.equal(replacedChoice.rows[2].action, 'create');
+
+const largeConflictEmail = repairEmail('role-many');
+const groupPages = await upload([
+  ...Array.from({ length: 51 }, () => row(largeConflictEmail, course, '2026-02-01T08:00:00', '', 'assistant')),
+  row(largeConflictEmail, course, '2026-02-01T08:00:00', '', 'teacher'),
+]);
+const lastConflictPage = await readReport(groupPages, '?related=1&page=2');
+assert.deepEqual(lastConflictPage.rows.map(({ line }) => line), [51, 52]);
+const lastChosen = await repair(groupPages, { mode: 'choose_role', line: 52 });
+assert.equal(lastChosen.repair_event.count, 51);
+assert.equal(lastChosen.groups.ready.rows[0].line, 52);
+assert.equal((await repair(lastChosen, { mode: 'undo' })).summary.actions.conflict, 52);
+
+const roleRaceEmail = repairEmail('role-race');
+const roleRace = await upload([
+  row(roleRaceEmail, course, '2026-02-01T08:00:00', '', 'assistant'),
+  row(roleRaceEmail, course, '2026-02-04T08:00:00', '', 'teacher'),
+]);
+await apply(await upload([row(roleRaceEmail, course, '2026-02-02T08:00:00')]));
+assert.equal((await repair(roleRace, { mode: 'choose_role', line: 1 }, 409)).error_code, 'stored_data_changed');
+const currentRoles = await readReport(roleRace);
+assert.equal(currentRoles.rows[0].conflict.can_choose, false);
+assert.equal(currentRoles.rows[1].conflict.can_choose, true);
+assert.equal((await repair(currentRoles, { mode: 'choose_role', line: 1 }, 409)).error_code, 'repair_unavailable');
+assert.equal((await repair(currentRoles, { mode: 'choose_role', line: 2 })).summary.actions.update, 1);
+
+const roleSnapshotScope = `SNAP_CHOICE_${seed}`;
+const rolePresent = repairEmail('role-present');
+const roleAbsent = repairEmail('role-absent');
+await apply(await upload([row(rolePresent, roleSnapshotScope), row(roleAbsent, roleSnapshotScope)]));
+const roleSnapshot = await upload([
+  row(rolePresent, roleSnapshotScope, '2026-02-02T08:00:00', '', 'assistant'),
+  row(rolePresent, roleSnapshotScope, '2026-02-02T08:00:00', '', 'teacher'),
+], roleSnapshotScope);
+assert.equal(roleSnapshot.summary.snapshot.blocked, true);
+const resolvedSnapshot = await repair(roleSnapshot, { mode: 'choose_role', line: 2 });
+assert.deepEqual(resolvedSnapshot.summary.snapshot, { blocked: false, count: 1, course: roleSnapshotScope });
+assert.equal((await readReport(resolvedSnapshot, '?view=suspensions')).rows[0].email, roleAbsent);
+assert.equal((await apply(roleSnapshot, 409)).error_code, 'preview_changed');
+assert.equal((await apply(resolvedSnapshot)).applied, true);
+assert.equal((await upload([row(rolePresent, roleSnapshotScope, '2026-02-02T08:00:00', '', 'teacher')])).rows[0].action, 'unchanged');
+console.log('Role selection, related pagination, independent conflicts, undo, freshness, rejects, and snapshot apply verified.');
+
 const repairScope = `SNAP_REPAIR_${seed}`;
 await apply(await upload([row(repairEmail('absent'), repairScope)]));
 const blocked = await upload([row(repairEmail('present'), repairScope, '2026-02-01T08:00:00', '', 'Student')], repairScope);

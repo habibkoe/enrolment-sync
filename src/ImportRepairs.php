@@ -6,7 +6,14 @@ require_once __DIR__ . '/ImportHttpError.php';
 
 final class ImportRepairs
 {
+    public const CONFLICT_GROUP = "reason = 'role_conflict_in_file'
+        AND (json_extract(details, '$.email'), json_extract(details, '$.course_code')) = (
+            SELECT json_extract(details, '$.email'), json_extract(details, '$.course_code')
+            FROM rows WHERE line = ? AND reason = 'role_conflict_in_file'
+        )";
+
     private ?PDOStatement $lookup = null;
+    private ?PDOStatement $roleChoice = null;
     private ?PDOStatement $candidate = null;
 
     public function __construct(private readonly PDO $database)
@@ -16,15 +23,22 @@ final class ImportRepairs
             CREATE TABLE IF NOT EXISTS repair_previous (line INTEGER PRIMARY KEY, edits TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS repair_undo (available INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS repair_candidates (line INTEGER PRIMARY KEY, changes TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS repair_role_choices (line INTEGER PRIMARY KEY, winner INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS repair_previous_roles (line INTEGER PRIMARY KEY, winner INTEGER NOT NULL);
         ');
     }
 
     public function overrideReader(): ?callable
     {
-        if ($this->database->query('SELECT 1 FROM repair_values LIMIT 1')->fetchColumn() === false) {
+        $hasEdits = $this->database->query('SELECT 1 FROM repair_values LIMIT 1')->fetchColumn() !== false;
+        $hasChoices = $this->database->query('SELECT 1 FROM repair_role_choices LIMIT 1')->fetchColumn() !== false;
+        if (!$hasEdits && !$hasChoices) {
             return null;
         }
-        return $this->overrides(...);
+        return fn (int $line): array => [
+            'values' => $hasEdits ? $this->overrides($line) : [],
+            'winner' => $hasChoices ? $this->selectedRoleRow($line) : null,
+        ];
     }
 
     public function overrides(int $line): array
@@ -47,6 +61,9 @@ final class ImportRepairs
                 DELETE FROM repair_values;
                 INSERT INTO repair_values SELECT * FROM repair_previous;
                 DELETE FROM repair_previous;
+                DELETE FROM repair_role_choices;
+                INSERT INTO repair_role_choices SELECT * FROM repair_previous_roles;
+                DELETE FROM repair_previous_roles;
                 DELETE FROM repair_undo;
             ');
             return 0;
@@ -55,9 +72,14 @@ final class ImportRepairs
         $this->database->exec('
             DELETE FROM repair_previous;
             INSERT INTO repair_previous SELECT * FROM repair_values;
+            DELETE FROM repair_previous_roles;
+            INSERT INTO repair_previous_roles SELECT * FROM repair_role_choices;
             DELETE FROM repair_undo;
             INSERT INTO repair_undo VALUES (1);
         ');
+        if ($mode === 'choose_role') {
+            return $this->chooseRoleRow($operation['line']);
+        }
         if ($mode === 'edit') {
             $line = $operation['line'];
             $field = $operation['field'];
@@ -88,6 +110,36 @@ final class ImportRepairs
             $this->save((int) $row['line'], json_decode($row['changes'], true, flags: JSON_THROW_ON_ERROR), 'auto');
         }
         return $count;
+    }
+
+    private function selectedRoleRow(int $line): ?int
+    {
+        $this->roleChoice ??= $this->database->prepare('SELECT winner FROM repair_role_choices WHERE line = ?');
+        $this->roleChoice->execute([$line]);
+        $winner = $this->roleChoice->fetchColumn();
+        $this->roleChoice->closeCursor();
+        return $winner === false ? null : (int) $winner;
+    }
+
+    private function chooseRoleRow(int $line): int
+    {
+        $select = $this->database->prepare(
+            "SELECT 1 FROM rows WHERE line = ? AND reason = 'role_conflict_in_file'
+                AND COALESCE(json_extract(details, '$.conflict.can_choose'), 1) = 1",
+        );
+        $select->execute([$line]);
+        if ($select->fetchColumn() === false) {
+            throw new ImportHttpError('repair_unavailable', 'Choose a row that can be used from the current conflict.', 409);
+        }
+        $group = self::CONFLICT_GROUP;
+        $this->database->prepare(
+            "UPDATE repair_role_choices SET winner = ? WHERE winner IN (SELECT line FROM rows WHERE {$group})",
+        )->execute([$line, $line]);
+        $update = $this->database->prepare(
+            "INSERT OR REPLACE INTO repair_role_choices SELECT line, ? FROM rows WHERE {$group}",
+        );
+        $update->execute([$line, $line]);
+        return $update->rowCount() - 1;
     }
 
     public function verifySelected(): void

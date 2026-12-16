@@ -189,8 +189,8 @@ final class ImportApi
         $field = $input['field'] ?? null;
         $value = $input['value'] ?? null;
         if (
-            !in_array($mode, ['fix', 'all', 'edit', 'undo'], true)
-            || (in_array($mode, ['fix', 'edit'], true) && (!is_int($line) || $line < 1))
+            !in_array($mode, ['fix', 'all', 'edit', 'undo', 'choose_role'], true)
+            || (in_array($mode, ['fix', 'edit', 'choose_role'], true) && (!is_int($line) || $line < 1))
             || ($mode === 'edit' && (
                 !in_array($field, EnrolmentRow::FIELDS, true) || !is_string($value) || strlen($value) > 16384
                 || str_contains($value, "\0")
@@ -213,6 +213,9 @@ final class ImportApi
             $this->refreshChangedPreview($preview, $directory, $job);
         }
         $event = ['mode' => $mode, 'count' => $count];
+        if ($mode === 'choose_role') {
+            $event['line'] = $line;
+        }
         if ($mode === 'edit' && ($reason = $preview->rowReason($line)) !== null) {
             $event['reason'] = $reason;
         }

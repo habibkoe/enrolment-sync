@@ -24,7 +24,7 @@ Let operators resolve common CSV problems in the preview and import the correcte
 | `bad_date` | Replace a single space between an otherwise valid ISO date and local time with `T`. Run the existing strict Auckland parser on the result. | For ambiguous formats, impossible dates, daylight-saving gaps or overlaps, and offset-bearing input, show the affected field and required local format. |
 | `invalid_email` | Remove one repeated domain from `name@domain@domain` when the domains match after existing email case normalization and the resulting address passes validation. Run the existing candidate identity and freshness checks. | Show inline editing for other malformed addresses, conflicting candidates, or failed validation. |
 | `ends_before_start` | Present the start and end together. | Let the operator correct either value. The source does not establish which value is wrong. |
-| `role_conflict_in_file` | Show the related rows and their roles together. | Keep the group in review. A follow-up could offer an explicit choose-one-row flow for the entire enrolment identity. Choosing the winning row can change role, dates, and status. |
+| `role_conflict_in_file` | Show the related rows with their roles, dates, and statuses. | The operator selects the source row to use. This keeps the selected row's values together and skips the other rows in the same conflict group. |
 | `duplicate_in_file` or `stale_source` | Explain which rule caused the skip and keep the current import decision. | Usually no action is required. A legitimate newer version can come from an updated source. Keep these visible as skipped and outside the Fix all count. |
 | Invalid header or malformed CSV | Use the upload-level diagnosis and point to the missing column or malformed record when available. | Replace the source file. These errors occur before a row-level preview exists. |
 
@@ -33,7 +33,7 @@ For an eligible row, evaluate all deterministic rules together. Save an automati
 ## Design choices
 
 - **Format-only repair is the recommended first release.** It gives Fix all predictable results. Guessing emails, defaulting status or role, swapping dates, or promoting the latest duplicate could resolve more rows, with the risk of changing enrolment identity, access, or the source version chosen.
-- **Offer inline edits for individual fields in the first release.** For ambiguous data, a short input or selector costs less than editing and uploading the full file. A dedicated group resolution editor can follow once its effect on conflicting enrolments is agreed.
+- **Offer inline edits and explicit role conflict resolution.** For a role conflict, selecting one full row preserves the source combinations of role, dates, and status. Choosing based on file order or latest date could assign unintended access.
 - **Keep fixes in the upload preview.** Keep the original CSV and store proposed field changes server-side against the original data row number. Run the same import core over the effective values for preview, apply, and remaining rejects. This supports undo and keeps the original row numbers stable. An export of the corrected CSV can follow if operators need to bring corrections back to their source.
 
 ## Implementation scope
@@ -72,5 +72,15 @@ The candidate approved repairing the exact repeated-domain pattern in the web pr
 The repeated-domain HTTP regression failed on the prior build and passed after the change. `node tests/http.mjs http://127.0.0.1:5197` covered matching and mismatched domains, invalid retained domains, more than one added domain, collisions with valid rows and candidates, source freshness, and persistence after explicit apply. PHP preview and PostgreSQL tests passed and preserved the original CLI result.
 
 Rebuilt the local stack on port 5197. The production frontend build and localization checks passed. Chromium verified the bundled CSV at 1440 px and 320 px. The sample started with four review rows and one eligible repair. Both Fix and Fix all moved the corrected email to Ready data. After the repair, the remaining three rows stayed in review and both actions disappeared. The bulk action was inside the header before the count, was reachable by keyboard with the accordion collapsed, and worked independently of the toggle. Save edit matched the input height in both layouts.
+
+## Resolve role conflicts in preview
+
+The candidate approved selecting one source row in the conflict group. Reuse the related-conflict view, show per-row role, status, and dates, and add a **Use this row** action. Store the selected row and skipped alternatives with the upload's preview state. Continue to show original row numbers and mark alternatives as skipped after resolution. Offer the same undo action as field corrections.
+
+Save the selection only if the chosen row passes the usual rules, including source freshness. Only related rows from the current preview revision are affected. A resolved group still counts as present for its snapshot scope, and apply must use the same preview revision. Raw CSV and CLI dry-run semantics continue to follow the original role conflict rule.
+
+The HTTP suite passed explicit selection, independent and reopened conflicts, undo, stale revisions, rejection of a selection outside a conflict group, preview and apply agreement, a 52-row conflict spanning pages, rejects, and snapshot revalidation. The PostgreSQL suite passed the original CLI contract. The frontend build, localization checks, and PHP preview checks passed.
+
+Chromium verified the bundled sample on the rebuilt local stack at port 5197. The English desktop and Indonesian 320 px mobile views showed both roles with status and Auckland dates. The browser check exercised keyboard and touch selection, selected and skipped labels, undo, and the skipped-only heading.
 
 Test-server QA is pending.

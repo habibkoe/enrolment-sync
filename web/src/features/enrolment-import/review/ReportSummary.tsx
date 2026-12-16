@@ -20,6 +20,7 @@ export function ReportSummary({ summary, applied, filter, busy, needsFix, onPage
   const percent = summary.total === 0 ? 0 : synced === summary.total ? 100
     : Math.min(99.9, Math.round(1000 * synced / summary.total) / 10);
   const issues = Object.entries(summary.issues);
+  const resolvedOnly = issues.length === 1 && issues[0][0] === 'role_conflict_resolved';
 
   return (
     <div className={styles.reviewSummary}>
@@ -36,7 +37,8 @@ export function ReportSummary({ summary, applied, filter, busy, needsFix, onPage
         </div>)}
       </div>
       {issues.length > 0 && <div className={styles.issueBox}>
-        <strong>{needsFix > 0 ? plural('report.attention', needsFix) : t('report.review')}</strong>
+        <strong>{needsFix > 0 ? plural('report.attention', needsFix)
+          : t(resolvedOnly ? 'report.skipped_rows' : 'report.review')}</strong>
         <div className={styles.issueLinks}>
           {issues.map(([reason, count]) =>
             <button type="button" key={reason} className={styles.issueFilter} disabled={busy}

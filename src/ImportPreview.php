@@ -31,7 +31,8 @@ final class ImportPreview
             payload TEXT,
             field TEXT,
             review TEXT,
-            repair TEXT
+            repair TEXT,
+            role_choice INTEGER
         );
         CREATE TABLE candidates (line INTEGER PRIMARY KEY, email TEXT, course TEXT, payload TEXT, changes TEXT)');
 
@@ -61,7 +62,7 @@ final class ImportPreview
 
         $validator = new EnrolmentRow();
         $columns = array_flip($header);
-        $insert = $stage->prepare('INSERT INTO rows VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $insert = $stage->prepare('INSERT INTO rows VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $candidate = $stage->prepare('INSERT INTO candidates VALUES (?, ?, ?, ?, ?)');
         $stage->beginTransaction();
 
@@ -77,12 +78,13 @@ final class ImportPreview
             }
 
             $line = $records->key();
+            $override = $overrides === null ? ['values' => [], 'winner' => null] : $overrides($line);
             $repair = [];
-            foreach ($overrides === null ? [] : $overrides($line) as $field => $override) {
-                if ($row[$field] !== $override['value']) {
-                    $repair[$field] = ['before' => $row[$field], 'after' => $override['value'], 'kind' => $override['kind']];
+            foreach ($override['values'] as $field => $edit) {
+                if ($row[$field] !== $edit['value']) {
+                    $repair[$field] = ['before' => $row[$field], 'after' => $edit['value'], 'kind' => $edit['kind']];
                 }
-                $row[$field] = $override['value'];
+                $row[$field] = $edit['value'];
             }
             ['row' => $valid, 'reason' => $reason, 'field' => $invalidField] = $validator->validate($row);
             $review = null;
@@ -112,6 +114,7 @@ final class ImportPreview
                 $invalidField,
                 $review === null ? null : json_encode($review, JSON_THROW_ON_ERROR),
                 $repair === [] ? null : json_encode($repair, JSON_THROW_ON_ERROR),
+                $override['winner'],
             ]);
         }
 
@@ -120,20 +123,21 @@ final class ImportPreview
         $stage->commit();
     }
 
-    public function details(PDO $stage, ?PDOStatement $lookup): Generator
+    public function details(PDO $stage, ?PDOStatement $lookup, bool $inspectRepairs = false): Generator
     {
         $rows = $stage->query("
             WITH identities AS (
                 SELECT email, course, MIN(line) AS first_line, MIN(role) <> MAX(role) AS role_conflict
                 FROM rows
-                WHERE reason = 'ok'
+                WHERE reason = 'ok' AND (role_choice IS NULL OR role_choice = line)
                 GROUP BY email, course
             )
             SELECT rows.*, identities.first_line, identities.role_conflict, first.updated_at AS first_updated_at,
                 proposed.payload AS candidate_payload, proposed.changes AS candidate_changes,
                 CASE WHEN proposed.line IS NOT NULL THEN (
                     EXISTS (SELECT 1 FROM rows AS valid WHERE valid.reason = 'ok'
-                        AND valid.email = proposed.email AND valid.course = proposed.course)
+                        AND valid.email = proposed.email AND valid.course = proposed.course
+                        AND (valid.role_choice IS NULL OR valid.role_choice = valid.line))
                     OR EXISTS (SELECT 1 FROM candidates AS other WHERE other.email = proposed.email
                         AND other.course = proposed.course AND other.line <> proposed.line)
                 ) ELSE 0 END AS candidate_collision
@@ -151,6 +155,12 @@ final class ImportPreview
                 flags: JSON_THROW_ON_ERROR,
             );
             [$action, $reason, $stored] = $this->classifyRow($entry, $incoming, $lookup);
+            $canChoose = null;
+            if ($inspectRepairs && $reason === 'role_conflict_in_file') {
+                $single = array_replace($entry, ['role_conflict' => false, 'first_line' => $entry['line']]);
+                [, $choiceReason] = $this->classifyRow($single, $incoming, $lookup);
+                $canChoose = $choiceReason === 'ok';
+            }
             $candidate = null;
             $hint = null;
             if ($entry['candidate_payload'] !== null) {
@@ -180,6 +190,8 @@ final class ImportPreview
                 'candidate' => $candidate,
                 'repair_hint' => $hint,
                 'identity' => ['email' => $entry['email'], 'course_code' => $entry['course']],
+                'role_choice' => $entry['role_choice'],
+                'can_choose' => $canChoose,
             ];
         }
     }
@@ -188,6 +200,9 @@ final class ImportPreview
     {
         if ($entry['reason'] !== 'ok') {
             return ['skip', $entry['reason'], null];
+        }
+        if (isset($entry['role_choice']) && $entry['role_choice'] !== $entry['line']) {
+            return ['skip', 'role_conflict_resolved', null];
         }
         if ($entry['role_conflict']) {
             return ['conflict', 'role_conflict_in_file', null];

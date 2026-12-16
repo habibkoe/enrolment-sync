@@ -50,9 +50,9 @@ final class ImportRunner
             $allowed = true;
             $count = 0;
             $results = (static function () use (
-                $preview, $stage, $lookup, $changes, $hash, $snapshotCourse, $record, &$allowed, &$count,
+                $preview, $stage, $lookup, $changes, $hash, $snapshotCourse, $record, $inspectRepairs, &$allowed, &$count,
             ): Generator {
-                foreach ($preview->details($stage, $lookup) as $decision) {
+                foreach ($preview->details($stage, $lookup, $inspectRepairs) as $decision) {
                     ++$count;
                     ['result' => $row, 'incoming' => $incoming] = $decision;
                     if ($record !== null) {

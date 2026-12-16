@@ -1,5 +1,7 @@
 # AI usage
 
+The candidate approved resolving a role conflict by selecting one source row. Codex added preview-only role choices, undo, and HTTP coverage for group pagination, source freshness, and snapshot apply. The first browser run used an older frontend image. After rebuilding the image, Codex narrowed the skipped-label assertion to its row and verified the workflow on desktop and mobile.
+
 The candidate approved automatic repair of one repeated email domain and specified compact control placement and conditional visibility. Codex reproduced the missing email repair with a failing HTTP test, added the narrow rule, and verified the browser layout using the bundled sample on the rebuilt local stack.
 
 The candidate proposed in-preview correction and approved the repair plan. Codex implemented the server rules, preview overrides, input controls, and HTTP regression coverage. The localization check caught a report separator in JSX, so Codex moved the full count message into both catalogs. An initial large-file check overlapped a test frontend rebuild and lost its HTTP connection. Codex separated those steps before retrying. The first browser script expected three remaining review rows after a single fix and omitted the remaining auto-eligible row. Codex corrected the test count and reran both browser layouts.
