@@ -90,8 +90,13 @@ export function ImportReport({
   const reviewCount = summary.total - readyCount;
   const eligible = summary.repair?.eligible ?? 0;
   const repaired = summary.repair?.fixed ?? 0;
-  const fixAll = !applied && eligible > 0 && <Button variant="secondary" disabled={busy}
-    onClick={() => onRepair({ mode: 'all' })}>{t('report.fix_all', { count: eligible })}</Button>;
+  const fixAllHint = useId();
+  const fixAll = !applied && reviewCount > 0 && <div className={styles.bulkRepair}>
+    {eligible === 0 && <span id={fixAllHint}>{t('report.no_auto_fixes')}</span>}
+    <Button variant="secondary" disabled={busy || eligible === 0}
+      aria-describedby={eligible === 0 ? fixAllHint : undefined}
+      onClick={() => onRepair({ mode: 'all' })}>{t('report.fix_all', { count: eligible })}</Button>
+  </div>;
   const emptyPreview = !applied && !filter && summary.total === 0;
   const showingRelated = filter.startsWith('related:');
   const showingReview = showingRelated || filter.startsWith('reason:') || filter === 'action:skip' || filter === 'action:conflict'

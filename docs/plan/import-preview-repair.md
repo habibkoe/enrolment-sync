@@ -10,7 +10,7 @@ Let operators resolve common CSV problems in the preview and import the correcte
 
 ## Operator flow
 
-1. In **Needs review**, show **Fix** beside a row when the server has a deterministic correction. Show **Fix all (N)** beside the accordion toggle, including when the section is collapsed. The actions are separate keyboard stops. Use the same action placement when Needs review is the only section. Count eligible rows across the entire upload, including other pages. Hide the bulk action when the count reaches zero.
+1. In **Needs review**, show **Fix** beside a row when the server has a deterministic correction. Show **Fix all (N)** beside the accordion toggle, including when the section is collapsed. The enabled actions are separate keyboard stops. Use the same action placement when Needs review is the only section. Count eligible rows across the entire upload, including other pages. Keep **Fix all (0)** visible and disabled with an explanation when rows still need review and none can be repaired automatically.
 2. Run the same server-side rules for both actions. Show a progress state, then refresh counts, filters, and pagination. Move each repaired row that becomes create, update, or unchanged to **Ready data**. Add a **Fixed by system** badge beside its normal import outcome. Keep changes and reasons in the expandable row detail, for example `Student → student`. Preserve this detail in the applied report for the lifetime of the upload.
 3. Make the result visible even when Ready data is collapsed. For example, show **12 fixed · 3 need input** with a **View fixed rows** action. If a row still needs input, show the remaining reason next to the relevant field. Keep the operator in context when a row leaves an active filter or the current page becomes empty.
 4. Offer **Edit here** for missing or ambiguous field values, with the current value and allowed choices where available. Validate in the same preview and label successful edits **Edited in preview**. For role conflicts, let the operator open a group containing all rows for that enrolment and see each row's role. Keep file replacement and the existing post-apply rejects download as fallbacks.
@@ -64,5 +64,11 @@ Local verification used the feature branch based on `cc2c48c` and the isolated `
 | `node tests/http.mjs http://127.0.0.1:5197 --large` | Passed 200,000-row preview, Fix all, and apply with the configured 128 MB PHP limit. Also passed cross-page eligibility, related role conflicts, undo, inline edits, remaining rejects, concurrent operations, stale data and revisions, and recalculated snapshot confirmation. |
 | `npm run build` in `web/` | Passed localization, TypeScript, and the production build. |
 | Chromium against the isolated stack | Passed desktop at 1440 × 900 in English and light mode and mobile at 390 × 844 in Indonesian and dark mode. Desktop checks exercised keyboard activation of Fix all with the accordion collapsed, focus after a row moved, detail values, the corrected-row filter, undo, inline edit, related roles, and apply. Mobile checks exercised the all-review and all-ready layouts, Fix all, undo, and horizontal overflow. |
+
+## Fix all visibility follow-up
+
+The bundled sample has four rows needing attention and zero automatic repair candidates. The initial UI hid the bulk action in this state. Keep the count and disabled action in the header so operators can see whether automatic repair is available.
+
+Rebuilt the isolated frontend on port 5197. The frontend production build passed. Chromium verified the disabled action and explanation on the bundled sample with the accordion open and collapsed. A separate fixture showed one eligible row, enabled Fix all, and moved the repaired row to Ready data. The Indonesian header fit at 320 px without horizontal overflow.
 
 Test-server QA is pending.

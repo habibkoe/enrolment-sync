@@ -1,6 +1,7 @@
 {
   "report.fix": "Perbaiki",
   "report.fix_all": "Perbaiki semua ({count})",
+  "report.no_auto_fixes": "Tidak ada perbaikan otomatis",
   "report.repairing": "Memvalidasi ulang pratinjau…",
   "report.repair_auto": "Diperbaiki oleh sistem",
   "report.repair_manual": "Diedit di pratinjau",

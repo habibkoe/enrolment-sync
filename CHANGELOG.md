@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 09:12 WITA — Fix all visibility
+
+#### Fixed
+
+- Kept Fix all visible in Needs review when zero rows qualify, with a short explanation next to the disabled button.
+
 ### 2026-12-16 09:05 WITA — CSV corrections in the import preview
 
 #### Added

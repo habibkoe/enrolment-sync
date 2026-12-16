@@ -106,7 +106,9 @@
 .previewGroup { flex: none; border-top: 1px solid var(--line); }
 .groupHeader { display: flex; align-items: center; gap: 8px; }
 .groupHeader h2 { flex: 1; min-width: 0; }
-.groupHeader > button { flex: none; }
+.bulkRepair { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 4px 8px; }
+.bulkRepair > span { color: var(--muted); font-size: .8rem; }
+.bulkRepair > button { flex: none; }
 .repairNotice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
 .repairNotice p { margin: 0; color: var(--muted); }
 .groupToggle {
@@ -205,6 +207,7 @@
 @media (max-width: 760px) {
   .reviewPanel { --panel-radius: 18px; padding: 15px; }
   .reviewHeader, .listHeading { flex-wrap: wrap; }
+  .bulkRepair { flex-direction: column-reverse; align-items: end; max-width: 48%; text-align: end; }
   .metrics { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
   .importRow { grid-template-columns: 32px minmax(0, 1fr) minmax(64px, max-content); gap: 6px; }
   .rowDetail { grid-column: 2 / -1; }
