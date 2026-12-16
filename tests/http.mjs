@@ -268,6 +268,7 @@ assert.equal((await upload([row(repairEmail('email-repeat'))])).rows[0].action, 
 
 const conflictEmail = repairEmail('role-choice');
 const anotherConflict = repairEmail('role-choice-other');
+const otherCourse = row(conflictEmail, `OTHER_${seed}`);
 const chosenRow = row(conflictEmail, course, '2026-02-02T08:00:00', '', 'teacher')
   .replace('"active"', '"suspended"').replace('2026-04-20T12:00:00', '2026-05-20T12:00:00');
 const roleChoices = await upload([
@@ -275,7 +276,7 @@ const roleChoices = await upload([
   chosenRow,
   row(anotherConflict, course, '2026-02-01T08:00:00', '', 'assistant'),
   row(anotherConflict, course, '2026-02-01T08:00:00', '', 'teacher'),
-  row(repairEmail('without-conflict')),
+  otherCourse,
 ], '', { grouped: true });
 const options = (await readReport(roleChoices, '?related=1')).rows;
 assert.deepEqual(options.map(({ line, role, conflict }) => [line, role, conflict.status, conflict.can_choose]), [
@@ -300,7 +301,10 @@ assert.equal((await upload([chosenRow])).rows[0].action, 'create');
 const appliedRoles = await apply(bothResolved);
 assert.equal(appliedRoles.rows[1].role, 'teacher');
 assert.equal(appliedRoles.rows[0].reason, 'role_conflict_resolved');
-assert.equal((await upload([chosenRow])).rows[0].action, 'unchanged');
+assert.equal(appliedRoles.rows[4].role_choice, undefined);
+assert.deepEqual((await apply(bothResolved)).summary, appliedRoles.summary);
+const repeatedEnrolments = await upload([chosenRow, otherCourse]);
+assert.equal(repeatedEnrolments.summary.actions.unchanged, 2);
 const roleRejects = (await request(`/api/imports/${bothResolved.id}/rejects`)).body;
 assert.equal(roleRejects.trim().split('\n').length, 1);
 
@@ -374,12 +378,21 @@ console.log('HTTP upload, localized error codes, filters, pagination, apply, sta
 if (process.argv.includes('--large')) {
   const directory = await mkdtemp(join(tmpdir(), 'enrolment-http-'));
   const path = join(directory, 'volume.csv');
+  const emailRepair = `volume-email-${seed}@example.com`;
+  const roleConflict = `volume-role-${seed}@example.com`;
+  const roleChoice = row(roleConflict, course, '2026-02-02T08:00:00', '', 'teacher');
+  const specialRows = new Map([
+    [51, row(`${emailRepair}@example.com`)],
+    [50001, row(roleConflict, course, '2026-02-01T08:00:00', '', 'assistant')],
+    [199998, roleChoice],
+    [199999, row(`volume-${seed}-199999@example.com`, course, '2026-02-01T08:00:00', '', 'Student')],
+  ]);
   try {
     const file = createWriteStream(path);
     file.write(csvHeader + '\n');
     for (let line = 1; line < 200000; line++) {
-      const role = [51, 199999].includes(line) ? 'Student' : 'student';
-      if (!file.write(row(`volume-${seed}-${line}@example.com`, course, '2026-02-01T08:00:00', '', role) + '\n')) {
+      const record = specialRows.get(line) ?? row(`volume-${seed}-${line}@example.com`);
+      if (!file.write(record + '\n')) {
         await once(file, 'drain');
       }
     }
@@ -390,23 +403,33 @@ if (process.argv.includes('--large')) {
     form.append('file', await openAsBlob(path), 'volume.csv');
     const preview = JSON.parse((await request('/api/imports?grouped=1', { method: 'POST', body: form, headers }, 201)).body);
     assert.equal(preview.summary.total, 200000);
-    assert.equal(preview.summary.actions.create, 199997);
+    assert.equal(preview.summary.actions.create, 199995);
+    assert.equal(preview.summary.actions.conflict, 2);
     assert.equal(preview.summary.repair.eligible, 2);
     assert.equal(preview.groups.review.rows.at(-1).line, 200000);
     assert.equal(preview.groups.ready.rows.length, 50);
     const lastPage = await readReport(preview, '?grouped=1&ready_page=4000');
-    assert.equal(lastPage.groups.ready.rows.at(-1).line, 199998);
+    assert.equal(lastPage.groups.ready.rows.at(-1).line, 199997);
     assert.deepEqual(lastPage.groups.review, preview.groups.review);
     assert.equal(preview.rows.length, 50);
     assert.equal(preview.pages, 4000);
     const corrected = await repair(preview, { mode: 'all' });
     assert.equal(corrected.repair_event.count, 2);
     assert.deepEqual((await readReport(corrected, '?view=fixed')).rows.map(({ line }) => line), [51, 199999]);
-    const applied = await apply(corrected);
+    assert.deepEqual((await readReport(corrected, '?related=50001')).rows.map(({ line }) => line), [50001, 199998]);
+    const resolved = await repair(corrected, { mode: 'choose_role', line: 199998 });
+    assert.deepEqual((await readReport(resolved, '?view=fixed')).rows.map(({ line }) => line), [51, 199998, 199999]);
+    const applied = await apply(resolved);
     assert.equal(applied.applied, true);
-    assert.equal(applied.summary.actions.create, 199999);
-    assert.equal(applied.summary.actions.skip, 1);
-    console.log('HTTP preview, Fix all, and apply verified for 200,000 rows.');
+    assert.equal(applied.summary.actions.create, 199998);
+    assert.equal(applied.summary.actions.skip, 2);
+    assert.deepEqual((await apply(resolved)).summary, applied.summary);
+    const persisted = await upload([row(emailRepair), roleChoice, row(`volume-${seed}-199999@example.com`)]);
+    assert.equal(persisted.summary.actions.unchanged, 3);
+    const rejects = (await request(`/api/imports/${preview.id}/rejects`)).body.trim().split('\n');
+    assert.equal(rejects.length, 2);
+    assert.match(rejects[1], /,200000,invalid_email$/);
+    console.log('HTTP preview, bulk repairs, role choice, apply retry, re-import, and rejects verified for 200,000 rows.');
   } finally {
     await unlink(path);
     await rmdir(directory);

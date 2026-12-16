@@ -4,6 +4,13 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 10:01 WITA — Operational import checks
+
+#### Changed
+
+- Extended HTTP regression coverage for one person in multiple courses, retry and re-import, and a large file with automatic repairs and a role conflict.
+- Documented preview corrections and the PostgreSQL importer's operational scope for a future Moodle integration.
+
 ### 2026-12-16 09:53 WITA — Role conflict resolution in preview
 
 #### Added

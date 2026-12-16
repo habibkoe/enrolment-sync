@@ -83,4 +83,18 @@ The HTTP suite passed explicit selection, independent and reopened conflicts, un
 
 Chromium verified the bundled sample on the rebuilt local stack at port 5197. The English desktop and Indonesian 320 px mobile views showed both roles with status and Auckland dates. The browser check exercised keyboard and touch selection, selected and skipped labels, undo, and the skipped-only heading.
 
-Test-server QA is pending.
+## Operational verification
+
+Use a fresh, separate Compose project for synthetic regression data. Recheck the same person in two courses, a retry of an applied upload, and a fresh import with the corrected enrolments. Exercise repeated-domain correction, bulk repair, a role conflict across distant CSV rows, and remaining rejects in one 200,000-row file under the configured PHP memory limit.
+
+Review which parts carry over to live operation. In this project the source contract and database support one role per email and course. A Moodle integration must account for institutions that use multiple simultaneous roles and map role assignment through the Moodle enrolment interface. This check covers the project's PostgreSQL import path.
+
+The December 16, 2026 check ran the feature based on `d890658` on a fresh PostgreSQL database in the isolated `enrolment-real-case-check` Compose project on port 5198. It used synthetic data and left the existing preview stack on port 5197 intact.
+
+| Check | Result |
+| --- | --- |
+| `node tests/http.mjs http://127.0.0.1:5198 --large` | Passed the 200,000-row upload with the configured 128 MB PHP memory limit. The run corrected a repeated email domain and a role case variant, resolved a conflict with alternatives on lines 50,001 and 199,998, and applied 199,998 enrolments. Two rows were skipped and the unresolved email was the sole entry in the rejects CSV. Retrying apply returned the same summary, and a fresh preview of the three corrected or selected enrolments reported all three as unchanged. The standard scenarios also verified that resolving a role in one course leaves the same person's other course independent. |
+| `docker compose -p enrolment-real-case-check exec -T api php tests/postgres-preview.php` | Passed the exact CLI dry-run shape, repeat imports, source freshness, competing writers, rollback, and snapshot behavior. |
+| Moodle boundary | The [Moodle role documentation](https://docs.moodle.org/502/en/Assign_roles#Multiple_assignments) describes simultaneous roles for a user. The [Enrolment API](https://moodledev.io/docs/5.2/apis/subsystems/enrol) distinguishes enrolment from contextual role assignment. The project test verifies the PostgreSQL importer and leaves deployment against an institution's Moodle instance for staging with its role and identity rules. |
+
+Institutional Moodle staging QA is pending.

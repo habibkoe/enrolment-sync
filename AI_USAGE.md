@@ -1,5 +1,7 @@
 # AI usage
 
+Codex extended operational verification with a clean, isolated PostgreSQL instance, multi-course data, and a 200,000-row input containing the supported repairs and a role conflict. Codex checked official Moodle documentation and recorded the scope of the project's one-role-per-enrolment model.
+
 The candidate approved resolving a role conflict by selecting one source row. Codex added preview-only role choices, undo, and HTTP coverage for group pagination, source freshness, and snapshot apply. The first browser run used an older frontend image. After rebuilding the image, Codex narrowed the skipped-label assertion to its row and verified the workflow on desktop and mobile.
 
 The candidate approved automatic repair of one repeated email domain and specified compact control placement and conditional visibility. Codex reproduced the missing email repair with a failing HTTP test, added the narrow rule, and verified the browser layout using the bundled sample on the rebuilt local stack.
