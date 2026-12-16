@@ -11,3 +11,5 @@ The first API smoke test also caught a proxy configuration error. Vite's shortha
 Codex implemented the shared UI refactor. The first TypeScript build caught a call to the old file-drop handler after the component was extracted. The drop zone now calls the supplied selection callback for both the file picker and drag-and-drop.
 
 The candidate chose the adaptive preview layout and confirmed that create, update, and already up-to-date rows belong in Ready data. Codex implemented the grouped preview, added HTTP regression coverage, and verified the UI in Chromium. The desktop check showed unnecessary space between the sections, so Codex adjusted the layout and reran the browser checks.
+
+The candidate selected the Moodle.org visual reference and approved the colour plan. Codex proposed the light and dark palettes, mapped them to the shared CSS and import controls, and verified the outcome in Chrome against an isolated Compose stack. The initial browser harness missed the grouped upload query when simulating a retry and used selectors that did not match the report controls. Codex corrected the harness and reran the checks.
