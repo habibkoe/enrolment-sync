@@ -126,7 +126,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.groupBody:not([hidden]) { display: grid; gap: 8px; }
+.groupBody:not([hidden]) { display: grid; gap: 8px; margin-block-start: 8px; }
 .listScroll { position: relative; flex: none; }
 .rowList { display: grid; gap: 6px; }
 .importRow {

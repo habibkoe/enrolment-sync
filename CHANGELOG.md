@@ -4,6 +4,12 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 08:35 WITA — Import preview accordion spacing
+
+#### Fixed
+
+- Added space between expanded accordion headings and the first preview row in both colour themes.
+
 ### 2026-12-16 08:25 WITA — Moodle-inspired colour themes
 
 #### Changed
