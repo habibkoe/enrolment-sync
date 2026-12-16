@@ -193,7 +193,7 @@ export function ReportRows({
                     if (row.line !== undefined) onRepair({ mode: 'fix', line: row.line });
                   }}>{t('report.fix')}</Button>}
                   {row.edit && <details className={styles.rowChanges}>
-                    <summary>{t('report.edit_here')}
+                    <summary>{t('report.edit_manual_here')}
                       <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" focusable="false" />
                     </summary>
                     {Object.entries(row.edit).map(([field, value]) => <EditField key={`${field}:${value}`}

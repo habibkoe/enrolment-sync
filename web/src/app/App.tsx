@@ -9,11 +9,13 @@ export function App() {
 
   return <ImportWorkspace toolbar={
     <div className={styles.controls}>
-      <select className={styles.language} aria-label={t('app.language')} value={locale} onChange={(event) => {
+      <select className={styles.toolbarSelect} aria-label={t('app.language')} value={locale} onChange={(event) => {
         const next = event.currentTarget.value;
         if (isLocale(next)) setLocale(next);
       }}>
-        {locales.map((value) => <option key={value} value={value} lang={value}>{t(`app.language.${value}`)}</option>)}
+        {locales.map((value) => <option key={value} value={value} lang={value} aria-label={t(`app.language.${value}`)}>
+          {value.toUpperCase()}
+        </option>)}
       </select>
       <ThemeControl />
     </div>

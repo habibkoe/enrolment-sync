@@ -1,5 +1,7 @@
 # AI usage
 
+The candidate asked for a compact mobile toolbar and clearer manual repair copy. Codex implemented the responsive header and verified both languages, keyboard order, preference persistence, and automatic and manual repair with the bundled CSV in Chromium.
+
 The candidate scoped the optional MCP work to five operator tools covering preview, report, repair, apply, and rejects export. Codex wired the TypeScript adapter to the existing HTTP API and wrote a stdio integration client. The first stale-preview test exposed that the API distinguishes `stored_data_changed` from `preview_changed`. Codex corrected the adapter to revoke the MCP token on either response, preserved the API error code, and added verification that the old token stays unusable until the refreshed report is read. The first TypeScript build also exposed incompatible DOM and Node stream types. Restricting the adapter's type libraries to the Node runtime let the export stream compile without a cast.
 
 Codex extended operational verification with a clean, isolated PostgreSQL instance, multi-course data, and a 200,000-row input containing the supported repairs and a role conflict. Codex checked official Moodle documentation and recorded the scope of the project's one-role-per-enrolment model.

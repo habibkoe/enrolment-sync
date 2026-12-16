@@ -14,7 +14,7 @@
   width: 100%;
 }
 .workspaceUpload .workspaceToolbar { justify-content: flex-end; }
-.workspaceName { color: var(--muted); font-weight: 650; letter-spacing: -.015em; }
+.workspaceName { color: var(--muted); font-weight: 650; letter-spacing: -.015em; white-space: nowrap; }
 .workspaceReview {
   width: min(100%, 1216px);
   height: 100dvh;
