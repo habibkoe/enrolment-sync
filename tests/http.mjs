@@ -237,6 +237,35 @@ assert.equal(staleAfterRepair.summary.repair.eligible, 0);
 assert.equal(staleAfterRepair.rows[0].repair_hint, 'stale');
 assert.equal(staleAfterRepair.rows[0].repair, undefined);
 
+const repeatedDomain = (name) => `${repairEmail(name)}@example.com`;
+await apply(await upload([row(repairEmail('email-stale'), course, '2026-02-02T08:00:00')]));
+const emailPreview = await upload([
+  row(` ${repairEmail('email-repeat')}@EXAMPLE.COM `, course, '2026-02-01T08:00:00', '', 'Student'),
+  row(`${repairEmail('email-mismatch')}@other.example`),
+  row(`${repeatedDomain('email-triple')}@example.com`),
+  row('invalid@-bad.example@-bad.example'),
+  row(repeatedDomain('email-collision')),
+  row(repairEmail('email-collision')),
+  row(repeatedDomain('email-repeat-collision')),
+  row(repeatedDomain('email-repeat-collision')),
+  row(repeatedDomain('email-stale')),
+]);
+assert.equal(emailPreview.summary.repair.eligible, 1);
+assert.equal(emailPreview.rows[0].reason, 'invalid_email');
+assert.equal(emailPreview.rows[0].can_fix, true);
+assert.deepEqual(emailPreview.rows.map(({ repair_hint }) => repair_hint ?? null), [
+  null, null, null, null, 'collision', null, 'collision', 'collision', 'stale',
+]);
+const correctedEmail = await repair(emailPreview, { mode: 'all' });
+const correctedEmailRow = correctedEmail.rows[0];
+assert.equal(correctedEmailRow.repair.email.after, repairEmail('email-repeat'));
+assert.equal(correctedEmailRow.repair.role.after, 'student');
+assert.equal(correctedEmailRow.action, 'create');
+assert.equal(correctedEmail.summary.repair.eligible, 0);
+assert.equal((await upload([row(repairEmail('email-repeat'))])).rows[0].action, 'create');
+assert.equal((await apply(correctedEmail)).rows[0].email, repairEmail('email-repeat'));
+assert.equal((await upload([row(repairEmail('email-repeat'))])).rows[0].action, 'unchanged');
+
 const repairScope = `SNAP_REPAIR_${seed}`;
 await apply(await upload([row(repairEmail('absent'), repairScope)]));
 const blocked = await upload([row(repairEmail('present'), repairScope, '2026-02-01T08:00:00', '', 'Student')], repairScope);

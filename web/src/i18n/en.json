@@ -1,7 +1,6 @@
 {
   "report.fix": "Fix",
   "report.fix_all": "Fix all ({count})",
-  "report.no_auto_fixes": "No automatic fixes available",
   "report.repairing": "Revalidating the preview…",
   "report.repair_auto": "Fixed by system",
   "report.repair_manual": "Edited in preview",

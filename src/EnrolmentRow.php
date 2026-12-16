@@ -66,6 +66,14 @@ final class EnrolmentRow
     public function repairValues(array $row): array
     {
         $changes = [];
+        $email = strtolower(preg_replace('/^\s+|\s+$/u', '', $row['email']));
+        $parts = explode('@', $email, 4);
+        if (
+            count($parts) === 3 && $parts[1] === $parts[2]
+            && filter_var($parts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+        ) {
+            $changes['email'] = $parts[0] . '@' . $parts[1];
+        }
         foreach (['role' => self::ROLES, 'status' => self::STATUSES] as $field => $allowed) {
             $value = preg_replace('/^\s+|\s+$/u', '', $row[$field]);
             $lower = strtolower($value);

@@ -46,20 +46,22 @@ function PreviewGroup({ group, count, data, busy, onPage, fixAll, onRepair }: {
   const { t, plural } = useLocale();
   const [open, setOpen] = useState(group === 'review');
   const contentId = useId();
+  const countId = useId();
   const title = t(group === 'review' ? 'report.group_review' : 'report.group_ready');
 
   return (
     <section className={styles.previewGroup}>
-      <div className={styles.groupHeader}>
+      <div className={styles.groupHeader} data-open={open}>
         <h2>
           <button type="button" className={styles.groupToggle} aria-expanded={open}
-            aria-controls={contentId} onClick={() => setOpen(!open)}>
-            <span>{title}</span>
-            <span className={styles.groupCount}>{plural('report.group_count', count)}</span>
-            <HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" focusable="false" />
+            aria-controls={contentId} aria-describedby={countId} onClick={() => setOpen(!open)}>
+            {title}
           </button>
         </h2>
         {fixAll}
+        <span id={countId} className={styles.groupCount}>{plural('report.group_count', count)}</span>
+        <HugeiconsIcon icon={ArrowRight01Icon} className={styles.groupArrow} size={17}
+          aria-hidden="true" focusable="false" />
       </div>
       <div id={contentId} className={styles.groupBody} hidden={!open}>
         <ReportRows key={data.page} rows={data.rows} loading={busy} label={title} onRepair={onRepair}
@@ -90,13 +92,8 @@ export function ImportReport({
   const reviewCount = summary.total - readyCount;
   const eligible = summary.repair?.eligible ?? 0;
   const repaired = summary.repair?.fixed ?? 0;
-  const fixAllHint = useId();
-  const fixAll = !applied && reviewCount > 0 && <div className={styles.bulkRepair}>
-    {eligible === 0 && <span id={fixAllHint}>{t('report.no_auto_fixes')}</span>}
-    <Button variant="secondary" disabled={busy || eligible === 0}
-      aria-describedby={eligible === 0 ? fixAllHint : undefined}
-      onClick={() => onRepair({ mode: 'all' })}>{t('report.fix_all', { count: eligible })}</Button>
-  </div>;
+  const fixAll = !applied && eligible > 0 && <Button variant="secondary" className={styles.compactFix} disabled={busy}
+    onClick={() => onRepair({ mode: 'all' })}>{t('report.fix_all', { count: eligible })}</Button>;
   const emptyPreview = !applied && !filter && summary.total === 0;
   const showingRelated = filter.startsWith('related:');
   const showingReview = showingRelated || filter.startsWith('reason:') || filter === 'action:skip' || filter === 'action:conflict'

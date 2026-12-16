@@ -95,7 +95,8 @@ function EditField({ line, field, current, busy, onRepair }: {
         </select> : <input value={value} disabled={busy} maxLength={16384}
           onChange={(event) => setValue(event.target.value)} />}
       </label>
-      <Button type="submit" variant="secondary" disabled={busy || current === value}>{t('report.save_edit')}</Button>
+      <Button type="submit" variant="secondary" className={styles.saveEdit}
+        disabled={busy || current === value}>{t('report.save_edit')}</Button>
     </form>
   );
 }
@@ -146,7 +147,7 @@ export function ReportRows({ rows, applied = false, showSuspensions, loading, la
                     if (row.line !== undefined) onRelated(row.line);
                   }}>{t('report.related_conflicts')}</Button>}
                 {!applied && row.line !== undefined && (row.can_fix || row.edit) && <div className={styles.rowRepair}>
-                  {row.can_fix && <Button variant="secondary" disabled={loading} onClick={() => {
+                  {row.can_fix && <Button variant="secondary" className={styles.compactFix} disabled={loading} onClick={() => {
                     if (row.line !== undefined) onRepair({ mode: 'fix', line: row.line });
                   }}>{t('report.fix')}</Button>}
                   {row.edit && <details className={styles.rowChanges}>

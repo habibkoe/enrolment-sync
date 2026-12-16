@@ -4,11 +4,16 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
-### 2026-12-16 09:12 WITA — Fix all visibility
+### 2026-12-16 09:40 WITA — Repeated email domains and repair controls
 
-#### Fixed
+#### Added
 
-- Kept Fix all visible in Needs review when zero rows qualify, with a short explanation next to the disabled button.
+- Added automatic repair for one exact duplicate email domain when the corrected row passes validation and the existing identity and freshness checks.
+
+#### Changed
+
+- Placed compact Fix all inside the review accordion header before the count and chevron. Fix and Fix all appear only when eligible.
+- Reduced the size of the row-level Fix action and aligned Save edit with its input.
 
 ### 2026-12-16 09:05 WITA — CSV corrections in the import preview
 
