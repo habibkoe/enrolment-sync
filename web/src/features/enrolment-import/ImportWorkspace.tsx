@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { applyReport, downloadRejects, loadReport, RequestError, uploadCsv } from './import-api';
-import type { ImportError, Report } from './import-api';
+import type { ImportError, Report, ReportGroup } from './import-api';
 import { ImportReport } from './review/ImportReport';
 import { UploadCard } from './upload/UploadCard';
 import styles from './ImportWorkspace.module.css';
@@ -86,10 +86,16 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
     return snapshot && !course.trim();
   }
 
-  async function changePage(page: number, nextFilter: string) {
+  async function changePage(page: number, nextFilter: string, group?: ReportGroup) {
     if (!report || !start('page')) return;
+    setError(null);
     try {
-      setReport(await loadReport(report.id, page, nextFilter));
+      const groupPages = group && report.groups ? {
+        review: report.groups.review.page,
+        ready: report.groups.ready.page,
+        [group]: page,
+      } : undefined;
+      setReport(await loadReport(report.id, groupPages ? 1 : page, nextFilter, groupPages));
       setFilter(nextFilter);
     } catch (failure) {
       setError(failure instanceof RequestError ? failure.detail : { key: 'error.page' });
@@ -156,7 +162,7 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
       {report ? <ImportReport
         report={report} filter={filter} stage={stage === 'upload' || stage === 'preview' ? null : stage}
         error={errorMessage} heading={reportHeading} onReset={reset}
-        onApply={() => void apply()} onPage={(page, nextFilter) => void changePage(page, nextFilter)}
+        onApply={() => void apply()} onPage={(page, nextFilter, group) => void changePage(page, nextFilter, group)}
         onDownload={() => void download()}
       /> : <UploadCard
         file={file} stage={stage === 'upload' || stage === 'preview' ? stage : null} percent={progress}

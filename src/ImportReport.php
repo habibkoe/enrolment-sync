@@ -115,7 +115,11 @@ final class ImportReport
                 'reason' => 'reason',
                 default => null,
             };
-            $where = $field === null ? '' : " WHERE {$field} = ?";
+            $where = match ($filter) {
+                'ready' => " WHERE action IN ('create', 'update', 'unchanged')",
+                'review' => " WHERE action NOT IN ('create', 'update', 'unchanged')",
+                default => $field === null ? '' : " WHERE {$field} = ?",
+            };
             $query = "SELECT * FROM rows{$where} ORDER BY line LIMIT ? OFFSET ?";
             $count = "SELECT count(*) FROM rows{$where}";
             $params = $field === null ? [] : [$value];

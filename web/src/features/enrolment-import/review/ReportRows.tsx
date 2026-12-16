@@ -2,7 +2,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 import { useLocale } from '../../../i18n/LocaleProvider';
 import { isMessageKey } from '../../../i18n/translator';
-import type { Report, Row } from '../import-api';
+import type { Row } from '../import-api';
 import { actionKey, fieldKey, reasonKey } from './report-labels';
 import styles from './ImportReport.module.css';
 
@@ -47,20 +47,21 @@ function RowDetail({ row }: { row: Row }) {
 }
 
 type ReportRowsProps = {
-  report: Report;
-  showSuspensions: boolean;
+  rows: Row[];
+  applied?: boolean;
+  showSuspensions?: boolean;
   loading: boolean;
+  label?: string;
 };
 
-export function ReportRows({ report, showSuspensions, loading }: ReportRowsProps) {
+export function ReportRows({ rows, applied = false, showSuspensions, loading, label }: ReportRowsProps) {
   const { t } = useLocale();
-  const { applied } = report;
 
   return (
-    <div className={styles.listScroll} tabIndex={0} role="region" aria-label={t('report.rows')} aria-busy={loading}>
-      {report.rows.length === 0 ? <p className={`${styles.muted} ${styles.empty}`}>{t('report.no_matches')}</p> : (
+    <div className={styles.listScroll} tabIndex={0} role="region" aria-label={label ?? t('report.rows')} aria-busy={loading}>
+      {rows.length === 0 ? <p className={`${styles.muted} ${styles.empty}`}>{t('report.no_matches')}</p> : (
         <div role="list" aria-label={t(showSuspensions ? 'report.affected' : 'report.csv_rows')} className={styles.rowList}>
-          {report.rows.map((row) => showSuspensions ? (
+          {rows.map((row) => showSuspensions ? (
             <div role="listitem" className={`${styles.importRow} ${styles.suspensionRow}`} key={`${row.email}:${row.course_code}`}>
               <div className={styles.rowIdentity}><strong>{row.email}</strong><span>{row.course_code}</span></div>
               <span className={`${styles.badge} ${styles.skip}`}>{t(applied ? 'report.suspended' : 'report.to_suspend')}</span>

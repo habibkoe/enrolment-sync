@@ -1,11 +1,12 @@
+import { useId, useState } from 'react';
 import type { Ref } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Download01Icon, File01Icon } from '@hugeicons/core-free-icons';
+import { ArrowRight01Icon, Download01Icon, File01Icon } from '@hugeicons/core-free-icons';
 import { Button, ButtonLink } from '../../../components/ui/Button';
 import { Notice } from '../../../components/ui/Notice';
 import { useLocale } from '../../../i18n/LocaleProvider';
 import { rejectsUrl } from '../import-api';
-import type { Report } from '../import-api';
+import type { Report, ReportGroup, ReportPage } from '../import-api';
 import { ReportPagination } from './ReportPagination';
 import { ReportRows } from './ReportRows';
 import { ReportSummary } from './ReportSummary';
@@ -22,19 +23,77 @@ type ReportProps = {
   heading: Ref<HTMLHeadingElement>;
   onReset: () => void;
   onApply: () => void;
-  onPage: (page: number, filter: string) => void;
+  onPage: (page: number, filter: string, group?: ReportGroup) => void;
   onDownload: () => void;
 };
 
+const readyActions = ['create', 'update', 'unchanged'] as const;
+const reviewActions = ['skip', 'conflict'] as const;
+
+function PreviewGroup({ group, count, data, busy, onPage }: {
+  group: ReportGroup;
+  count: number;
+  data: ReportPage;
+  busy: boolean;
+  onPage: (page: number) => void;
+}) {
+  const { t, plural } = useLocale();
+  const [open, setOpen] = useState(group === 'review');
+  const contentId = useId();
+  const title = t(group === 'review' ? 'report.group_review' : 'report.group_ready');
+
+  return (
+    <section className={styles.previewGroup}>
+      <h2>
+        <button type="button" className={styles.groupToggle} aria-expanded={open}
+          aria-controls={contentId} onClick={() => setOpen(!open)}>
+          <span>{title}</span>
+          <span className={styles.groupCount}>{plural('report.group_count', count)}</span>
+          <HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" focusable="false" />
+        </button>
+      </h2>
+      <div id={contentId} className={styles.groupBody} hidden={!open}>
+        <ReportRows key={data.page} rows={data.rows} loading={busy} label={title} />
+        <ReportPagination page={data.page} pages={data.pages} busy={busy}
+          label={t('report.group_pages', { group: title })} onPage={onPage} />
+      </div>
+    </section>
+  );
+}
+
 export function ImportReport({ report, filter, stage, error, heading, onReset, onApply, onPage, onDownload }: ReportProps) {
-  const { t } = useLocale();
-  const { summary, applied } = report;
+  const { t, plural } = useLocale();
+  const { summary, applied, groups } = report;
   const busy = stage !== null;
   const issues = Object.entries(summary.issues);
   const needsFix = issues
     .filter(([reason]) => requiresCorrection.has(reason))
     .reduce((total, [, count]) => total + count, 0);
   const showSuspensions = filter === 'view:suspensions';
+  const readyCount = summary.actions.create + summary.actions.update + summary.actions.unchanged;
+  const reviewCount = summary.total - readyCount;
+  const emptyPreview = !applied && !filter && summary.total === 0;
+  const showingReview = filter.startsWith('reason:') || filter === 'action:skip' || filter === 'action:conflict'
+    || (!filter && reviewCount > 0);
+  const singleTitle = t(showingReview ? 'report.group_review' : 'report.group_ready');
+  const actionOptions = (options: typeof actions | typeof readyActions | typeof reviewActions) =>
+    options.map((action) => <option key={action} value={`action:${action}`}>{t(actionKey(action, applied))}</option>);
+  const reasonOptions = issues.map(([reason]) =>
+    <option key={reason} value={`reason:${reason}`}>{t(reasonKey(reason))}</option>,
+  );
+  const filterControl = (
+    <label className={styles.reportFilter}>
+      {t('report.filter')}
+      <select value={filter} disabled={busy} onChange={(event) => onPage(1, event.target.value)}>
+        <option value="">{t('report.all')}</option>
+        {applied ? <>{actionOptions(actions)}{reasonOptions}</> : <>
+          <optgroup label={t('report.group_ready')}>{actionOptions(readyActions)}</optgroup>
+          <optgroup label={t('report.group_review')}>{actionOptions(reviewActions)}{reasonOptions}</optgroup>
+        </>}
+        {summary.snapshot && <option value="view:suspensions">{t('report.suspensions')}</option>}
+      </select>
+    </label>
+  );
 
   return (
     <section className={styles.reviewPanel} aria-labelledby="report-title">
@@ -57,7 +116,7 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
 
       <ReportSummary summary={summary} applied={applied} filter={filter} busy={busy} needsFix={needsFix} onPage={onPage} />
 
-      <div className={styles.reviewActions}>
+      <div className={applied ? styles.reviewActions : styles.previewActions}>
         {applied && needsFix > 0 && <ButtonLink variant="secondary" href={rejectsUrl(report.id)}
           download aria-disabled={busy} onClick={(event) => {
             event.preventDefault();
@@ -71,22 +130,34 @@ export function ImportReport({ report, filter, stage, error, heading, onReset, o
           {summary.snapshot && summary.snapshot.count > 0
             ? t('report.apply_suspend', { count: summary.snapshot.count }) : t('report.apply')}
         </Button>}
+        {!applied && !emptyPreview && filterControl}
         {stage && <span className={styles.actionStatus} role="status">
           {t(statusKeys[stage])}
         </span>}
       </div>
 
-      <div className={styles.listHeading}>
-        <h2>{t(showSuspensions ? 'report.suspension_details' : 'report.details')}</h2>
-        <label>{t('report.filter')} <select value={filter} disabled={busy} onChange={(event) => onPage(1, event.target.value)}>
-          <option value="">{t('report.all')}</option>
-          {actions.map((action) => <option key={action} value={`action:${action}`}>{t(actionKey(action, applied))}</option>)}
-          {issues.map(([reason]) => <option key={reason} value={`reason:${reason}`}>{t(reasonKey(reason))}</option>)}
-          {summary.snapshot && <option value="view:suspensions">{t('report.suspensions')}</option>}
-        </select></label>
-      </div>
-      <ReportRows report={report} showSuspensions={showSuspensions} loading={stage === 'page'} />
-      <ReportPagination page={report.page} pages={report.pages} busy={busy} onPage={(page) => onPage(page, filter)} />
+      {!emptyPreview && <>
+        {(applied || showSuspensions || !groups) && <div className={styles.listHeading}>
+          {applied || showSuspensions ? <h2>{t(showSuspensions ? 'report.suspension_details' : 'report.details')}</h2>
+            : <h2 className={styles.flatGroupHeading}>
+              {singleTitle}
+              {!filter && <span className={styles.groupCount}>{plural('report.group_count', summary.total)}</span>}
+            </h2>}
+          {applied && filterControl}
+        </div>}
+        {groups && !filter ? (
+          <div className={styles.previewGroups} key={report.id} tabIndex={0} role="region" aria-label={t('report.rows')}>
+            <PreviewGroup group="review" count={reviewCount} data={groups.review}
+              busy={busy} onPage={(page) => onPage(page, '', 'review')} />
+            <PreviewGroup group="ready" count={readyCount} data={groups.ready}
+              busy={busy} onPage={(page) => onPage(page, '', 'ready')} />
+          </div>
+        ) : <>
+          <ReportRows key={`${filter}:${report.page}`} rows={report.rows} applied={applied}
+            showSuspensions={showSuspensions} loading={stage === 'page'} />
+          <ReportPagination page={report.page} pages={report.pages} busy={busy} onPage={(page) => onPage(page, filter)} />
+        </>}
+      </>}
     </section>
   );
 }

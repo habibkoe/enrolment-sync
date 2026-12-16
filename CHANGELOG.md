@@ -4,6 +4,37 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 07:26 WITA — Import preview toolbar
+
+#### Changed
+
+- Aligned the preview filter to the right of the apply action in a single toolbar.
+- Kept scrolling within the preview content, prevented extra page scroll when Ready data opens, and sized the panel to its content when the groups fit.
+
+### 2026-12-16 07:18 WITA — Local testing before a testing PR
+
+#### Changed
+
+- Require end-to-end local verification of the changed feature on the task branch before opening a PR into `develop`. Record the tested commit, steps, and results in the plan.
+
+### 2026-12-16 06:27 WITA — Adaptive import preview
+
+#### Changed
+
+- Prioritised skipped and conflicting rows in preview. Mixed reports show independently paginated Needs review and Ready data groups, and single-group reports show their rows directly. Status and reason filters remain available.
+
+### 2026-12-16 06:18 WITA — Testing and release pull requests
+
+#### Changed
+
+- Reserve `develop` for test-server QA and require a separate release PR directly from the task branch into `main` after QA passes.
+
+### 2026-12-16 06:11 WITA — Final project checks for task plans
+
+#### Changed
+
+- Require every task plan to end with checks against applicable product decisions, PR standards, and documented verification steps. Record the evidence before opening a PR. Require explicit approval of the current plan and authorization before implementation starts.
+
 ### 2026-12-15 22:31 WITA — Web UI localization
 
 #### Added
