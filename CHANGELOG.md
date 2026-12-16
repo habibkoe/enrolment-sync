@@ -4,6 +4,13 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 12:23 WITA — Optional MCP import server
+
+#### Added
+
+- Exposed preview, paginated review, repairs, confirmed apply, and local rejects export as five stdio MCP tools on the existing import API.
+- Documented MCP client setup and added stdio integration checks for tokens, snapshots, retries, and large files.
+
 ### 2026-12-16 11:29 WITA — Reviewer startup prerequisites
 
 #### Changed
