@@ -117,3 +117,5 @@ The cold check used a `git archive` export, Docker Linux engine 29.10.1, and Com
 | Browser sample | File selection opened the preview with 32 of 36 rows ready. Fix all corrected one email and apply created 33 enrolments. The browser downloaded `rejects.csv` for the remaining rows. Requests briefly queued during the large-file test, so the README advises running the manual demo after it finishes. |
 
 After verification, the QA stack and Docker Desktop were stopped. No Docker container or project port remained active. All Compose volumes were preserved.
+
+The testing PR includes the repair controls for the bundled sample in [desktop English](assets/import-preview-repair/desktop-en.jpg) and [mobile Indonesian](assets/import-preview-repair/mobile-id.jpg).
