@@ -104,22 +104,41 @@
   gap: 8px;
 }
 .previewGroup { flex: none; border-top: 1px solid var(--line); }
-.groupToggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+.groupHeader {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 8px;
-  border: 0;
+  gap: 8px;
+  min-height: 46px;
+  padding: 5px 8px;
   border-radius: 8px;
-  background: transparent;
   color: var(--ink);
+}
+.groupHeader h2 { flex: 1; min-width: 0; color: inherit; }
+.groupHeader[data-open='true'], .groupHeader:has(.groupToggle:hover) { background: var(--tint); color: var(--accent); }
+.groupHeader[data-open='true'] .groupArrow { transform: rotate(90deg); }
+.groupHeader > .groupCount, .groupArrow { flex: none; pointer-events: none; }
+.groupHeader > .compactFix { position: relative; z-index: 1; }
+.groupHeader .compactFix, .listHeading .compactFix, .rowRepair .compactFix {
+  flex: none;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: .8rem;
+}
+.repairNotice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
+.repairNotice p { margin: 0; color: var(--muted); }
+.groupToggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font-weight: 700;
   text-align: start;
 }
-.groupToggle:hover, .groupToggle[aria-expanded='true'] { background: var(--tint); color: var(--accent); }
-.groupToggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+.groupToggle::after { position: absolute; inset: 0; border-radius: 8px; content: ''; }
+.groupToggle:focus-visible { outline: none; }
+.groupToggle:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 .groupCount {
   color: var(--muted);
   font-size: .83rem;
@@ -146,6 +165,11 @@
 .rowIdentity { display: grid; gap: 1px; }
 .rowIdentity > span { font-size: .75rem; color: var(--muted); }
 .rowIssue p { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.conflictFields { display: grid; gap: 3px; margin: 8px 0; }
+.conflictFields div { display: flex; flex-wrap: wrap; gap: 3px 8px; }
+.conflictFields dt { font-weight: 650; }
+.conflictFields dd { margin: 0; color: var(--muted); }
+.rowDetail .conflictChoice { min-height: 32px; padding: 4px 10px; font-size: .82rem; }
 .rowDetail:empty { display: none; }
 .badge {
   justify-self: start;
@@ -160,6 +184,22 @@
 .badge.create, .badge.update { background: var(--success-bg); color: var(--success); }
 .badge.skip { background: var(--warning-bg); color: var(--warning); }
 .badge.conflict { background: var(--danger-bg); color: var(--danger); }
+.rowBadges { display: grid; justify-items: start; gap: 4px; }
+.repairBadge { background: var(--tint); color: var(--accent); }
+.rowRepair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.rowRepair details[open] { flex-basis: 100%; }
+.editField {
+  --edit-control-height: 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.editField label { display: grid; min-width: 0; gap: 3px; }
+.editField input, .editField select { width: 100%; min-width: 0; }
+.editField input, .editField select, .editField .saveEdit { height: var(--edit-control-height); }
+.editField .saveEdit { min-height: var(--edit-control-height); padding: 4px 10px; font-size: .8rem; }
 .rowChanges summary { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--accent); }
 .rowChanges summary::-webkit-details-marker { display: none; }
 .rowChanges dl { display: grid; gap: 4px; margin: 5px 0 0; }
