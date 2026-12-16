@@ -4,6 +4,18 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 08:35 WITA — Import preview accordion spacing
+
+#### Fixed
+
+- Added space between expanded accordion headings and the first preview row in both colour themes.
+
+### 2026-12-16 08:25 WITA — Moodle-inspired colour themes
+
+#### Changed
+
+- Updated the import workspace with cool light surfaces, navy dark surfaces, blue controls, and the Moodle orange primary action. Refined focus, selection, and report status colours in both themes.
+
 ### 2026-12-16 07:26 WITA — Import preview toolbar
 
 #### Changed
