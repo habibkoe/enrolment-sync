@@ -185,7 +185,7 @@ export function ImportWorkspace({ toolbar }: { toolbar: ReactNode }) {
   return (
     <main className={`${styles.workspace} ${report ? styles.workspaceReview : styles.workspaceUpload}`}>
       <div className={styles.workspaceToolbar}>
-        {report && <span className={styles.workspaceName}>{t('app.title')}</span>}
+        {report && <span className={styles.workspaceName}>{t('app.brand')}</span>}
         {toolbar}
       </div>
       {report ? <ImportReport
