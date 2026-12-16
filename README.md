@@ -42,6 +42,50 @@ For a complete course snapshot, open **Import options**, select **Complete list 
 
 POST requests use the `X-Import-Request: 1` header. The browser and API use one origin through Vite.
 
+## Use an MCP client
+
+Start Docker Compose as described above. With Node 22.12 or later, install and build the separate stdio server from the repository root:
+
+```sh
+npm --prefix mcp ci
+npm --prefix mcp run build
+```
+
+Configure your MCP client to launch `node` with the absolute path to `mcp/dist/server.js` as its argument. For clients that use an `mcpServers` configuration, an example is:
+
+```json
+{
+  "mcpServers": {
+    "enrolment-sync": {
+      "command": "node",
+      "args": ["/absolute/path/to/enrolment-sync/mcp/dist/server.js"],
+      "env": { "WEB_PORT": "5173" }
+    }
+  }
+}
+```
+
+Use the same `WEB_PORT` for Docker Compose and the MCP process. The adapter contacts `127.0.0.1`. Give `preview_import` an absolute path to the CSV, such as the bundled `sample/enrolments_sample.csv`. The client receives the visible report values, including names and email addresses when present. Use the bundled sample or other synthetic data for demonstrations.
+
+| Tool | Operator action |
+| --- | --- |
+| `preview_import` | Send `path` for a regular import. Add `snapshot_course` only when the file is the confirmed complete list for that course. The response supplies `import_id` and `preview_token`. |
+| `get_import_report` | Pass `import_id` and optional `page`. Use one of `action`, `reason`, `related`, or `view` to focus the report. `view` accepts `fixed` or `suspensions`. `related` takes a data row number. |
+| `repair_import` | Pass `import_id`, `preview_token`, and `mode`. The modes are `fix`, `all`, `edit`, `choose_role`, and `undo`. Supply `line` for a row action and `field` and `value` for `edit`. Review the new preview and use its new token. |
+| `apply_import` | After explicit operator confirmation, pass `import_id` and the reviewed `preview_token`. If the preview changed, read it again through `get_import_report`. Repeating an accepted apply returns the existing result. |
+| `export_rejects` | Pass the applied `import_id` to save `rejects.csv` locally. The tool returns the file path. Set `ENROLMENT_SYNC_REJECTS_DIR` to choose the output directory. The default is `enrolment-sync-rejects` under the OS temporary directory. |
+
+Each server process holds its own import IDs and tokens. If the MCP client restarts the process, preview the CSV again. The regular HTTP upload and expiry limits apply. Set a tool timeout of at least three minutes when trying a large file, if your client allows it.
+
+For a quick demo, preview the bundled CSV as a regular import. Inspect rows with `action: "conflict"`, then run `repair_import` with `mode: "all"` to fix the automatically eligible email. Review the result and confirm apply with the new token. Use `export_rejects` for the unresolved rows.
+
+To run the stdio integration checks, point the tests at a disposable localhost Compose stack. The checks write synthetic enrolments:
+
+```sh
+npm --prefix mcp test
+npm --prefix mcp test -- --large
+```
+
 ## Operational scope
 
 This importer uses its own PostgreSQL schema with one role per email and course. Apply writes to that schema. The web setup uses the PHP development server and is intended for localhost use. Corrections are specific to an upload preview and its applied report, which expires with the upload. Source systems retain their own records and must receive any correction intended for future exports. [PHP built-in server manual](https://www.php.net/manual/en/features.commandline.webserver.php)

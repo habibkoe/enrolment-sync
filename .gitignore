@@ -1,4 +1,7 @@
 /web/node_modules/
 /web/dist/
 /web/.npm-cache/
+/mcp/node_modules/
+/mcp/dist/
+/mcp/.npm-cache/
 .env
