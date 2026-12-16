@@ -24,11 +24,11 @@ Set `WEB_PORT`, `DB_NAME`, `DB_USER`, or `DB_PASSWORD` in the environment or a l
 ## Use the web interface
 
 1. Click anywhere in the dashed area or drop one CSV up to 64 MiB. You can also paste CSV text with its header. File selection starts upload and preview automatically.
-2. In the preview, filter by result or reason and expand an update to see its field changes. Use **Fix** or **Fix all** when an automatic correction is available. Use **Edit here** to supply a missing or ambiguous value, or **Resolve role conflict** to compare the rows and select one. The latest correction can be undone before apply.
+2. In the preview, filter by result or reason and expand an update to see its field changes. Use **Fix** or **Fix all** when an automatic correction is available. Use **Edit manual here** to supply a missing or ambiguous value, or **Resolve role conflict** to compare the rows and select one. The latest correction can be undone before apply.
 3. Apply the import. The result includes created, updated, unchanged, skipped, and conflicting counts. The synchronised percentage is created plus updated plus unchanged, divided by all data rows. Snapshot suspensions are reported separately.
 4. Download `rejects.csv` for unresolved input errors and conflicts. It includes the effective values for those rows, their original row number, and the reason code. The export prefixes spreadsheet formula-like values with an apostrophe for safer review. Update the source system or CSV if the same correction should carry over to a future export.
 
-For a complete course snapshot, open **Import options**, select **Complete list for one course**, and enter its course code. A changed preview must be reviewed again before apply. The theme control offers Light, Dark, and System, which follows the device setting. The web interface is a localhost reviewer demo. Uploads and reports expire after 24 hours and are cleaned up when later uploads arrive.
+For a complete course snapshot, open **Import options**, select **Complete list for one course**, and enter its course code. A changed preview must be reviewed again before apply. Use **EN** or **ID** to switch language. The theme control offers Light, Dark, and System, which follows the device setting. On mobile, the theme selector displays the current choice. The web interface is a localhost reviewer demo. Uploads and reports expire after 24 hours and are cleaned up when later uploads arrive.
 
 ## HTTP API
 

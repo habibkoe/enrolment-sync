@@ -4,6 +4,13 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 12:59 WITA — Compact toolbar and repair labels
+
+#### Changed
+
+- Kept the Enrolment Sync wordmark, EN/ID language selector, and theme control on one line. Narrow screens show the active theme in a native dropdown.
+- Clarified the inline repair action with the label **Edit manual here** in English and **Edit manual di sini** in Indonesian.
+
 ### 2026-12-16 12:23 WITA — Optional MCP import server
 
 #### Added

@@ -1,13 +1,11 @@
 .controls {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex: none;
   align-items: center;
   gap: 6px;
 }
 
-.language {
-  max-width: 100%;
+.toolbarSelect {
   min-height: 41px;
   padding: 4px 8px;
   border: 1px solid var(--control-border);
