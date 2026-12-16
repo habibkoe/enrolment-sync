@@ -43,6 +43,12 @@ async function readReport(report, query = '') {
   return JSON.parse((await request(`/api/imports/${report.id}${query}`)).body);
 }
 
+async function repair(report, operation, status = 200) {
+  const body = JSON.stringify({ token: report.summary.token, ...operation });
+  const options = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body };
+  return JSON.parse((await request(`/api/imports/${report.id}/repair?grouped=1`, options, status)).body);
+}
+
 await request('/api/health');
 const forbidden = await upload([], '', { headers: { ...headers, Origin: 'http://example.invalid' }, status: 403 });
 assert.equal(forbidden.error, 'This action must come from the Enrolment Sync page.');
@@ -136,6 +142,111 @@ assert.equal((await readReport(snapshot, '?view=suspensions')).rows[0].email, ab
 assert.equal((await apply(snapshot)).applied, true);
 assert.equal((await upload([present], scope)).summary.snapshot.count, 0);
 
+const repairEmail = (name) => `repair-${name}-${seed}@example.com`;
+const repairRow = (name, role = 'Student') => row(repairEmail(name), course, '2026-02-01T08:00:00', '', role);
+const repairPreview = await upload([
+  repairRow('collision', 'Teacher'),
+  repairRow('collision', 'student'),
+  repairRow('conflict', 'student'),
+  repairRow('conflict', 'teacher'),
+  repairRow('case'),
+  ...Array.from({ length: 50 }, (_, index) => row(`broken repair ${index}`)),
+  repairRow('both').replace('"active"', '"ACTIVE"').replace('2026-03-01T09:00:00', '2026-03-01 09:00:00'),
+  repairRow('bad-date').replace('2026-03-01T09:00:00', '2026-04-05 02:30:00'),
+  repairRow('bad-date-gap')
+    .replace('2026-03-01T09:00:00', '2026-09-27 02:30:00')
+    .replace('2026-04-20T12:00:00', '2026-10-01T12:00:00'),
+], '', { grouped: true });
+assert.equal(repairPreview.summary.repair.eligible, 2);
+assert.equal(repairPreview.groups.review.rows[0].repair_hint, 'collision');
+assert.deepEqual((await readReport(repairPreview, '?related=3')).rows.map(({ line }) => line), [3, 4]);
+assert.equal((await repair(repairPreview, { mode: 'fix', line: 1 }, 409)).error_code, 'repair_unavailable');
+const oneFixed = await repair(repairPreview, { mode: 'fix', line: 5 });
+assert.equal(oneFixed.repair_event.count, 1);
+assert.equal(oneFixed.summary.repair.eligible, 1);
+assert.equal(oneFixed.groups.ready.rows[1].repair.role.before, 'Student');
+assert.equal(oneFixed.groups.ready.rows[1].repair.role.after, 'student');
+assert.notEqual(oneFixed.summary.token, repairPreview.summary.token);
+assert.equal((await apply(repairPreview, 409)).error_code, 'preview_changed');
+const allFixed = await repair(oneFixed, { mode: 'all' });
+assert.equal(allFixed.repair_event.count, 1);
+assert.equal(allFixed.summary.repair.eligible, 0);
+const fixedRows = (await readReport(allFixed, '?view=fixed')).rows;
+assert.deepEqual(fixedRows.map(({ line }) => line), [5, 56]);
+assert.deepEqual(Object.keys(fixedRows[1].repair).sort(), ['role', 'starts_at', 'status']);
+const undone = await repair(allFixed, { mode: 'undo' });
+assert.equal(undone.summary.repair.eligible, 1);
+assert.equal((await repair(allFixed, { mode: 'undo' }, 409)).error_code, 'preview_changed');
+const fixedAgain = await repair(undone, { mode: 'all' });
+const edited = await repair(fixedAgain, { mode: 'edit', line: 6, field: 'email', value: repairEmail('inline') });
+assert.equal(edited.summary.repair.fixed, 3);
+assert.equal((await readReport(edited, '?view=fixed')).rows[1].repair.email.kind, 'manual');
+assert.equal((await upload([repairRow('case', 'student')])).rows[0].action, 'create');
+const repairedResult = await apply(edited);
+assert.equal(repairedResult.applied, true);
+assert.equal(repairedResult.rows.find(({ line }) => line === 5).repair.role.kind, 'auto');
+assert.equal((await upload([repairRow('case', 'student')])).rows[0].action, 'unchanged');
+assert.equal((await repair(edited, { mode: 'undo' }, 409)).error_code, 'repair_applied');
+
+const simultaneous = await upload([repairRow('parallel')]);
+const simultaneousOptions = {
+  method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ token: simultaneous.summary.token, mode: 'all' }),
+};
+const repairUrl = new URL(`/api/imports/${simultaneous.id}/repair`, base);
+const responses = await Promise.all([
+  fetch(repairUrl, simultaneousOptions),
+  fetch(repairUrl, simultaneousOptions),
+  fetch(new URL(`/api/imports/${simultaneous.id}/apply`, base), simultaneousOptions),
+]);
+const [first, second, third] = (await Promise.all(responses.map(async (response) => {
+  const report = await response.json();
+  return { status: response.status, report };
+}))).sort((left, right) => left.status - right.status);
+assert.equal(first.status, 200);
+assert.equal(second.status, 409);
+assert.equal(third.status, 409);
+const simultaneousResult = await readReport(simultaneous);
+if (simultaneousResult.applied) {
+  assert.equal(simultaneousResult.summary.actions.skip, 1);
+} else {
+  assert.equal(simultaneousResult.summary.repair.fixed, 1);
+}
+const repairForbidden = await fetch(repairUrl, {
+  ...simultaneousOptions, headers: { ...simultaneousOptions.headers, Origin: 'http://example.invalid' },
+});
+assert.equal(repairForbidden.status, 403);
+await repairForbidden.json();
+
+const partial = await upload([row('broken', course, 'invalid-version', '', 'invalid-role')]);
+const rolePending = await repair(partial, { mode: 'edit', line: 1, field: 'email', value: repairEmail('partial') });
+assert.equal(rolePending.repair_event.reason, 'missing_field');
+const datePending = await repair(rolePending, { mode: 'edit', line: 1, field: 'role', value: 'teacher' });
+assert.equal(datePending.repair_event.reason, 'bad_date');
+await apply(datePending);
+const effectiveRejects = (await request(`/api/imports/${datePending.id}/rejects`)).body;
+assert.match(effectiveRejects, new RegExp(repairEmail('partial')));
+assert.match(effectiveRejects, /,teacher,/);
+
+const staleRepairSource = await upload([repairRow('stale')]);
+assert.equal(staleRepairSource.summary.repair.eligible, 1);
+await apply(await upload([row(repairEmail('stale'), course, '2026-02-02T08:00:00')]));
+assert.equal((await repair(staleRepairSource, { mode: 'all' }, 409)).error_code, 'stored_data_changed');
+const staleAfterRepair = await readReport(staleRepairSource);
+assert.equal(staleAfterRepair.summary.repair.eligible, 0);
+assert.equal(staleAfterRepair.rows[0].repair_hint, 'stale');
+assert.equal(staleAfterRepair.rows[0].repair, undefined);
+
+const repairScope = `SNAP_REPAIR_${seed}`;
+await apply(await upload([row(repairEmail('absent'), repairScope)]));
+const blocked = await upload([row(repairEmail('present'), repairScope, '2026-02-01T08:00:00', '', 'Student')], repairScope);
+assert.equal(blocked.summary.snapshot.blocked, true);
+const unblocked = await repair(blocked, { mode: 'all' });
+assert.deepEqual(unblocked.summary.snapshot, { count: 1, blocked: false, course: repairScope });
+assert.equal((await apply(blocked, 409)).error_code, 'preview_changed');
+assert.equal((await apply(unblocked)).applied, true);
+console.log('HTTP single and bulk repair, related conflicts, undo, inline edits, stale eligibility, effective rejects, and snapshot revalidation verified.');
+
 console.log('HTTP upload, localized error codes, filters, pagination, apply, stale preview, snapshot, and rejects verified.');
 
 if (process.argv.includes('--large')) {
@@ -145,7 +256,8 @@ if (process.argv.includes('--large')) {
     const file = createWriteStream(path);
     file.write(csvHeader + '\n');
     for (let line = 1; line < 200000; line++) {
-      if (!file.write(row(`volume-${seed}-${line}@example.com`) + '\n')) {
+      const role = [51, 199999].includes(line) ? 'Student' : 'student';
+      if (!file.write(row(`volume-${seed}-${line}@example.com`, course, '2026-02-01T08:00:00', '', role) + '\n')) {
         await once(file, 'drain');
       }
     }
@@ -156,19 +268,23 @@ if (process.argv.includes('--large')) {
     form.append('file', await openAsBlob(path), 'volume.csv');
     const preview = JSON.parse((await request('/api/imports?grouped=1', { method: 'POST', body: form, headers }, 201)).body);
     assert.equal(preview.summary.total, 200000);
-    assert.equal(preview.summary.actions.create, 199999);
-    assert.equal(preview.groups.review.rows[0].line, 200000);
+    assert.equal(preview.summary.actions.create, 199997);
+    assert.equal(preview.summary.repair.eligible, 2);
+    assert.equal(preview.groups.review.rows.at(-1).line, 200000);
     assert.equal(preview.groups.ready.rows.length, 50);
     const lastPage = await readReport(preview, '?grouped=1&ready_page=4000');
-    assert.equal(lastPage.groups.ready.rows.at(-1).line, 199999);
+    assert.equal(lastPage.groups.ready.rows.at(-1).line, 199998);
     assert.deepEqual(lastPage.groups.review, preview.groups.review);
     assert.equal(preview.rows.length, 50);
     assert.equal(preview.pages, 4000);
-    const applied = await apply(preview);
+    const corrected = await repair(preview, { mode: 'all' });
+    assert.equal(corrected.repair_event.count, 2);
+    assert.deepEqual((await readReport(corrected, '?view=fixed')).rows.map(({ line }) => line), [51, 199999]);
+    const applied = await apply(corrected);
     assert.equal(applied.applied, true);
     assert.equal(applied.summary.actions.create, 199999);
     assert.equal(applied.summary.actions.skip, 1);
-    console.log('HTTP preview and apply verified for 200,000 rows.');
+    console.log('HTTP preview, Fix all, and apply verified for 200,000 rows.');
   } finally {
     await unlink(path);
     await rmdir(directory);

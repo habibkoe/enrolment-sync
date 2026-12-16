@@ -8,6 +8,8 @@ final class EnrolmentRow
         'email', 'first_name', 'last_name', 'course_code', 'role',
         'starts_at', 'ends_at', 'status', 'source_updated_at',
     ];
+    public const ROLES = ['student', 'teacher', 'assistant'];
+    public const STATUSES = ['active', 'suspended'];
 
     private readonly DateTimeZone $utc;
     private readonly DateTimeZone $auckland;
@@ -36,10 +38,10 @@ final class EnrolmentRow
         if (strlen($row['course_code']) > 255) {
             return ['row' => null, 'reason' => 'missing_field', 'field' => 'course_code'];
         }
-        if (!in_array($row['role'], ['student', 'teacher', 'assistant'], true)) {
+        if (!in_array($row['role'], self::ROLES, true)) {
             return ['row' => null, 'reason' => 'missing_field', 'field' => 'role'];
         }
-        if (!in_array($row['status'], ['active', 'suspended'], true)) {
+        if (!in_array($row['status'], self::STATUSES, true)) {
             return ['row' => null, 'reason' => 'missing_field', 'field' => 'status'];
         }
 
@@ -59,6 +61,25 @@ final class EnrolmentRow
         }
 
         return ['row' => $row, 'reason' => 'ok', 'field' => null];
+    }
+
+    public function repairValues(array $row): array
+    {
+        $changes = [];
+        foreach (['role' => self::ROLES, 'status' => self::STATUSES] as $field => $allowed) {
+            $value = preg_replace('/^\s+|\s+$/u', '', $row[$field]);
+            $lower = strtolower($value);
+            if ($lower !== $value && in_array($lower, $allowed, true)) {
+                $changes[$field] = $lower;
+            }
+        }
+        foreach (['starts_at', 'ends_at', 'source_updated_at'] as $field) {
+            $value = preg_replace('/^\s+|\s+$/u', '', $row[$field]);
+            if (preg_match('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?\z/', $value) === 1) {
+                $changes[$field] = substr_replace($value, 'T', 10, 1);
+            }
+        }
+        return $changes;
     }
 
     private function toUtc(string $value): ?string

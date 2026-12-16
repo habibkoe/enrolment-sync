@@ -1,5 +1,7 @@
 # AI usage
 
+The candidate proposed in-preview correction and approved the repair plan. Codex implemented the server rules, preview overrides, input controls, and HTTP regression coverage. The localization check caught a report separator in JSX, so Codex moved the full count message into both catalogs. An initial large-file check overlapped a test frontend rebuild and lost its HTTP connection. Codex separated those steps before retrying. The first browser script expected three remaining review rows after a single fix and omitted the remaining auto-eligible row. Codex corrected the test count and reran both browser layouts.
+
 At the candidate's direction, Codex audited the web copy, drafted the product decision and PR review rule, and implemented the language selector, catalogs, translation checks, and browser error mapping. The browser checks exercised language switching, network retries, and stale previews with synthetic data.
 
 Codex helped draft the Compose setup, PHP CSV parser, CLI dry-run and transactional apply, React upload workflow, HTTP API, and automated checks. The candidate chose to suspend enrolments absent from a confirmed snapshot. That decision is recorded in `DECISIONS.md`.

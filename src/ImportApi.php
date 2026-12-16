@@ -16,7 +16,7 @@ final class ImportApi
             $this->upload();
             return;
         }
-        if (preg_match('~\A/api/imports/([a-f0-9]{32})(/apply|/rejects)?\z~', $path, $parts) !== 1) {
+        if (preg_match('~\A/api/imports/([a-f0-9]{32})(/apply|/repair|/rejects)?\z~', $path, $parts) !== 1) {
             self::respondError('endpoint_not_found', 'Endpoint not found.', 404);
             return;
         }
@@ -31,21 +31,33 @@ final class ImportApi
         }
         $job = json_decode(file_get_contents($directory . '/job.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        if ($action === '/apply' && $method === 'POST') {
-            $this->requireLocalRequest();
-            $this->apply($id, $directory, $job);
-            return;
-        }
-        if ($method !== 'GET' || $action === '/apply') {
-            header('Allow: ' . ($action === '/apply' ? 'POST' : 'GET'));
+        $mutating = $action === '/apply' || $action === '/repair';
+        $allowed = $mutating ? 'POST' : 'GET';
+        if ($method !== $allowed) {
+            header('Allow: ' . $allowed);
             self::respondError('method_not_allowed', 'Method not allowed.', 405);
             return;
         }
-        if ($action === '/rejects') {
-            $this->download($directory);
-            return;
+        if ($mutating) {
+            $this->requireLocalRequest();
         }
-        self::respond($this->report($id, $directory, $job));
+        $lock = fopen($directory . '/apply.lock', 'c');
+        if ($lock === false || !flock($lock, ($mutating ? LOCK_EX : LOCK_SH) | LOCK_NB)) {
+            if (is_resource($lock)) {
+                fclose($lock);
+            }
+            throw new ImportHttpError('apply_running', 'An operation is already running for this upload.', 409);
+        }
+        try {
+            match ($action) {
+                '/apply' => $this->apply($id, $directory, $job),
+                '/repair' => $this->repair($id, $directory, $job),
+                '/rejects' => $this->download($directory),
+                default => self::respond($this->report($id, $directory, $job)),
+            };
+        } finally {
+            fclose($lock);
+        }
     }
 
     private function requireLocalRequest(): void
@@ -124,35 +136,87 @@ final class ImportApi
 
     private function apply(string $id, string $directory, array $job): void
     {
-        $input = file_get_contents('php://input', length: 2048);
-        $token = json_decode($input, true)['token'] ?? null;
+        $input = json_decode(file_get_contents('php://input', length: 2048), true);
+        $token = $this->requestedToken($input);
+        $preview = new ImportReport($directory . '/preview.sqlite');
+        $result = new ImportReport($directory . '/result.sqlite');
+        if ($result->summary() !== null) {
+            self::respond($this->report($id, $directory, $job));
+            return;
+        }
+        $summary = $this->confirmedPreview($preview, $token);
+        try {
+            $result->capture(
+                Database::connect(), $directory . '/source.csv', false, $job['course'],
+                $summary['fingerprint'] ?? $summary['token'], preview: $preview,
+            );
+        } catch (PreviewChanged) {
+            $this->refreshChangedPreview($preview, $directory, $job);
+        }
+        self::respond($this->report($id, $directory, $job));
+    }
+
+    private function requestedToken(mixed $input): string
+    {
+        $token = $input['token'] ?? null;
         if (!is_string($token) || preg_match('/\A[a-f0-9]{64}\z/', $token) !== 1) {
             throw new ImportHttpError('preview_required', 'Review the preview before applying this import.', 400);
         }
-        $lock = fopen($directory . '/apply.lock', 'c');
-        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
-            throw new ImportHttpError('apply_running', 'An apply is already running for this upload. Check the result shortly.', 409);
+        return $token;
+    }
+
+    private function confirmedPreview(ImportReport $preview, string $token): array
+    {
+        $summary = $preview->summary();
+        if (($summary['token'] ?? null) !== $token) {
+            throw new ImportHttpError('preview_changed', 'The preview has changed. Review the latest results.', 409);
         }
+        return $summary;
+    }
+
+    private function refreshChangedPreview(ImportReport $preview, string $directory, array $job): never
+    {
+        $preview->capture(Database::connect(), $directory . '/source.csv', true, $job['course'], null);
+        throw new ImportHttpError('stored_data_changed', 'Stored data changed. Review the updated preview before continuing.', 409);
+    }
+
+    private function repair(string $id, string $directory, array $job): void
+    {
+        $input = json_decode(file_get_contents('php://input', length: 200000), true);
+        $token = $this->requestedToken($input);
+        $mode = $input['mode'] ?? null;
+        $line = $input['line'] ?? null;
+        $field = $input['field'] ?? null;
+        $value = $input['value'] ?? null;
+        if (
+            !in_array($mode, ['fix', 'all', 'edit', 'undo'], true)
+            || (in_array($mode, ['fix', 'edit'], true) && (!is_int($line) || $line < 1))
+            || ($mode === 'edit' && (
+                !in_array($field, EnrolmentRow::FIELDS, true) || !is_string($value) || strlen($value) > 16384
+                || str_contains($value, "\0")
+            ))
+        ) {
+            throw new ImportHttpError('repair_invalid', 'Choose a valid row and correction.', 400);
+        }
+        $preview = new ImportReport($directory . '/preview.sqlite');
+        $result = $directory . '/result.sqlite';
+        if (is_file($result) && (new ImportReport($result))->summary() !== null) {
+            throw new ImportHttpError('repair_applied', 'This import has already been applied.', 409);
+        }
+        $this->confirmedPreview($preview, $token);
         try {
-            $preview = new ImportReport($directory . '/preview.sqlite');
-            $result = new ImportReport($directory . '/result.sqlite');
-            if ($result->summary() !== null) {
-                self::respond($this->report($id, $directory, $job));
-                return;
-            }
-            if ($preview->summary()['token'] !== $token) {
-                throw new ImportHttpError('preview_changed', 'The preview has changed. Review the latest results.', 409);
-            }
-            try {
-                $result->capture(Database::connect(), $directory . '/source.csv', false, $job['course'], $token);
-            } catch (PreviewChanged) {
-                $preview->capture(Database::connect(), $directory . '/source.csv', true, $job['course'], null);
-                throw new ImportHttpError('stored_data_changed', 'Stored data changed. Review the updated preview before applying.', 409);
-            }
-            self::respond($this->report($id, $directory, $job));
-        } finally {
-            fclose($lock);
+            $count = $preview->capture(
+                Database::connect(), $directory . '/source.csv', true, $job['course'], null,
+                compact('mode', 'line', 'field', 'value'),
+            );
+        } catch (PreviewChanged) {
+            $this->refreshChangedPreview($preview, $directory, $job);
         }
+        $event = ['mode' => $mode, 'count' => $count];
+        if ($mode === 'edit' && ($reason = $preview->rowReason($line)) !== null) {
+            $event['reason'] = $reason;
+        }
+        self::respond(['repair_event' => $event] + $this->report($id, $directory, $job));
     }
 
     private function report(string $id, string $directory, array $job): array
@@ -167,14 +231,24 @@ final class ImportApi
         if ($summary === null) {
             throw new ImportHttpError('report_pending', 'The report is still being prepared.', 409);
         }
+        unset($summary['fingerprint']);
 
         $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]]) ?: 1;
         $action = $_GET['action'] ?? null;
         $reason = $_GET['reason'] ?? null;
+        $related = filter_input(INPUT_GET, 'related', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $filter = match (true) {
             ($_GET['view'] ?? '') === 'suspensions' => 'suspensions',
+            ($_GET['view'] ?? '') === 'fixed' => 'fixed',
+            is_int($related) => 'related',
             is_string($reason) => 'reason',
             is_string($action) => 'action',
+            default => '',
+        };
+        $value = match ($filter) {
+            'reason' => $reason,
+            'action' => $action,
+            'related' => (string) $related,
             default => '',
         };
         $response = [
@@ -182,7 +256,7 @@ final class ImportApi
             'file' => $job['file'],
             'applied' => $applied,
             'summary' => $summary,
-        ] + $report->page($page, $filter, $filter === 'reason' ? $reason : ($filter === 'action' ? $action : ''));
+        ] + $report->page($page, $filter, $value);
 
         if (!$applied && $filter === '' && ($_GET['grouped'] ?? null) === '1') {
             $actions = $summary['actions'];
@@ -210,7 +284,7 @@ final class ImportApi
         header('Content-Disposition: attachment; filename="rejects.csv"');
         $stream = fopen('php://output', 'wb');
         try {
-            $report->rejects($directory . '/source.csv', $stream);
+            $report->rejects($directory . '/source.csv', $stream, new ImportReport($directory . '/preview.sqlite'));
         } finally {
             fclose($stream);
         }

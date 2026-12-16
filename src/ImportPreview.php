@@ -15,7 +15,7 @@ final class ImportPreview
         return $this->results($stage, $lookup);
     }
 
-    public function prepare(string $path): PDO
+    public function prepare(string $path, ?callable $overrides = null, bool $inspectRepairs = false): PDO
     {
         // An empty SQLite filename creates a private temporary database on disk.
         $stage = new PDO('sqlite:');
@@ -29,10 +29,13 @@ final class ImportPreview
             role TEXT,
             updated_at TEXT,
             payload TEXT,
-            field TEXT
-        )');
+            field TEXT,
+            review TEXT,
+            repair TEXT
+        );
+        CREATE TABLE candidates (line INTEGER PRIMARY KEY, email TEXT, course TEXT, payload TEXT, changes TEXT)');
 
-        $this->stage($stage, $path);
+        $this->stage($stage, $path, $overrides, $inspectRepairs);
 
         return $stage;
     }
@@ -44,7 +47,7 @@ final class ImportPreview
         }
     }
 
-    private function stage(PDO $stage, string $path): void
+    private function stage(PDO $stage, string $path, ?callable $overrides, bool $inspectRepairs): void
     {
         $records = (new CsvRecords())->read($path);
         if (!$records->valid()) {
@@ -58,7 +61,8 @@ final class ImportPreview
 
         $validator = new EnrolmentRow();
         $columns = array_flip($header);
-        $insert = $stage->prepare('INSERT INTO rows VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $insert = $stage->prepare('INSERT INTO rows VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $candidate = $stage->prepare('INSERT INTO candidates VALUES (?, ?, ?, ?, ?)');
         $stage->beginTransaction();
 
         for ($records->next(); $records->valid(); $records->next()) {
@@ -72,20 +76,47 @@ final class ImportPreview
                 $row[$field] = $values[$columns[$field]] ?? '';
             }
 
+            $line = $records->key();
+            $repair = [];
+            foreach ($overrides === null ? [] : $overrides($line) as $field => $override) {
+                if ($row[$field] !== $override['value']) {
+                    $repair[$field] = ['before' => $row[$field], 'after' => $override['value'], 'kind' => $override['kind']];
+                }
+                $row[$field] = $override['value'];
+            }
             ['row' => $valid, 'reason' => $reason, 'field' => $invalidField] = $validator->validate($row);
+            $review = null;
+            if ($inspectRepairs && $valid === null) {
+                $fields = $reason === 'ends_before_start' ? ['starts_at', 'ends_at'] : [$invalidField];
+                $review = array_intersect_key($row, array_flip($fields));
+                $changes = $validator->repairValues($row);
+                if ($changes !== []) {
+                    $proposed = $validator->validate(array_replace($row, $changes))['row'];
+                    if ($proposed !== null) {
+                        $candidate->execute([
+                            $line, $proposed['email'], $proposed['course_code'],
+                            json_encode($proposed, JSON_THROW_ON_ERROR),
+                            json_encode($changes, JSON_THROW_ON_ERROR),
+                        ]);
+                    }
+                }
+            }
             $insert->execute([
-                $records->key(),
+                $line,
                 $reason,
-                $valid['email'] ?? null,
-                $valid['course_code'] ?? null,
+                $valid['email'] ?? ($inspectRepairs && $row['email'] !== '' ? $row['email'] : null),
+                $valid['course_code'] ?? ($inspectRepairs && $row['course_code'] !== '' ? $row['course_code'] : null),
                 $valid['role'] ?? null,
                 $valid['source_updated_at'] ?? null,
                 $valid === null ? null : json_encode($valid, JSON_THROW_ON_ERROR),
                 $invalidField,
+                $review === null ? null : json_encode($review, JSON_THROW_ON_ERROR),
+                $repair === [] ? null : json_encode($repair, JSON_THROW_ON_ERROR),
             ]);
         }
 
         $stage->exec("CREATE INDEX valid_identity ON rows (email, course) WHERE reason = 'ok'");
+        $stage->exec('CREATE INDEX candidate_identity ON candidates (email, course)');
         $stage->commit();
     }
 
@@ -98,10 +129,18 @@ final class ImportPreview
                 WHERE reason = 'ok'
                 GROUP BY email, course
             )
-            SELECT rows.*, identities.first_line, identities.role_conflict, first.updated_at AS first_updated_at
+            SELECT rows.*, identities.first_line, identities.role_conflict, first.updated_at AS first_updated_at,
+                proposed.payload AS candidate_payload, proposed.changes AS candidate_changes,
+                CASE WHEN proposed.line IS NOT NULL THEN (
+                    EXISTS (SELECT 1 FROM rows AS valid WHERE valid.reason = 'ok'
+                        AND valid.email = proposed.email AND valid.course = proposed.course)
+                    OR EXISTS (SELECT 1 FROM candidates AS other WHERE other.email = proposed.email
+                        AND other.course = proposed.course AND other.line <> proposed.line)
+                ) ELSE 0 END AS candidate_collision
             FROM rows
             LEFT JOIN identities ON identities.email = rows.email AND identities.course = rows.course
             LEFT JOIN rows AS first ON first.line = identities.first_line
+            LEFT JOIN candidates AS proposed ON proposed.line = rows.line
             ORDER BY rows.line
         ");
 
@@ -112,11 +151,35 @@ final class ImportPreview
                 flags: JSON_THROW_ON_ERROR,
             );
             [$action, $reason, $stored] = $this->classifyRow($entry, $incoming, $lookup);
+            $candidate = null;
+            $hint = null;
+            if ($entry['candidate_payload'] !== null) {
+                if ($entry['candidate_collision']) {
+                    $hint = 'collision';
+                } else {
+                    $proposed = json_decode($entry['candidate_payload'], true, flags: JSON_THROW_ON_ERROR);
+                    $hypothetical = [
+                        'line' => $entry['line'], 'first_line' => $entry['line'], 'reason' => 'ok',
+                        'role_conflict' => false, 'email' => $proposed['email'], 'course' => $proposed['course_code'],
+                    ];
+                    [, $outcome] = $this->classifyRow($hypothetical, $proposed, $lookup);
+                    if ($outcome === 'ok') {
+                        $candidate = $entry['candidate_changes'];
+                    } else {
+                        $hint = 'stale';
+                    }
+                }
+            }
             yield [
                 'result' => ['line' => (int) $entry['line'], 'action' => $action, 'reason' => $reason],
                 'incoming' => $incoming,
                 'stored' => $stored,
                 'field' => $entry['field'],
+                'review' => $entry['review'],
+                'repair' => $entry['repair'],
+                'candidate' => $candidate,
+                'repair_hint' => $hint,
+                'identity' => ['email' => $entry['email'], 'course_code' => $entry['course']],
             ];
         }
     }

@@ -2,6 +2,11 @@ import { isMessageKey } from '../../i18n/translator';
 import type { MessageKey, MessageParameters } from '../../i18n/translator';
 
 export type Action = 'create' | 'update' | 'unchanged' | 'skip' | 'conflict';
+export type RepairOperation =
+  | { mode: 'fix'; line: number }
+  | { mode: 'edit'; line: number; field: string; value: string }
+  | { mode: 'all' | 'undo' };
+export type RepairEvent = { mode: RepairOperation['mode']; count: number; reason?: string };
 
 export type Row = {
   line?: number;
@@ -10,7 +15,13 @@ export type Row = {
   email: string | null;
   course_code: string | null;
   field?: string | null;
+  role?: 'student' | 'teacher' | 'assistant';
   changes?: Record<string, { before: string; after: string }>;
+  edit?: Record<string, string>;
+  can_fix?: boolean;
+  repair_hint?: 'collision' | 'stale';
+  repair?: Record<string, { before: string; after: string; kind: 'auto' | 'manual' }>;
+  repaired?: boolean;
 };
 
 export type ReportGroup = 'review' | 'ready';
@@ -26,8 +37,10 @@ export type Report = ReportPage & {
     issues: Record<string, number>;
     token: string | null;
     snapshot: { course: string; count: number; blocked: boolean } | null;
+    repair?: { eligible: number; fixed: number; can_undo: boolean };
   };
   groups?: Record<ReportGroup, ReportPage>;
+  repair_event?: RepairEvent;
 };
 
 type ErrorKey = Extract<MessageKey, `error.${string}`>;
@@ -117,10 +130,18 @@ export async function loadReport(
 }
 
 export async function applyReport(id: string, token: string): Promise<Report> {
-  const response = await fetch(`/api/imports/${id}/apply`, {
+  return updatePreview(id, 'apply', { token });
+}
+
+export async function repairReport(id: string, token: string, operation: RepairOperation): Promise<Report> {
+  return updatePreview(id, 'repair', { token, ...operation });
+}
+
+async function updatePreview(id: string, action: 'apply' | 'repair', body: object): Promise<Report> {
+  const response = await fetch(`/api/imports/${id}/${action}?grouped=1`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Import-Request': '1' },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify(body),
   });
   return decode(response.status, await response.text());
 }

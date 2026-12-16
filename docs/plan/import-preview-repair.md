@@ -1,0 +1,68 @@
+# Repair CSV rows in the import preview
+
+| Assignee | Plan date (WITA) | Proposed branch | Status |
+| --- | --- | --- | --- |
+| Habib | 2026-12-16 | `feature/import-preview-repair` | Approved, implemented, and verified locally. Test-server QA pending. |
+
+## Goal
+
+Let operators resolve common CSV problems in the preview and import the corrected data in the same session. Keep source line numbers and show what changed before the operator applies the import.
+
+## Operator flow
+
+1. In **Needs review**, show **Fix** beside a row when the server has a deterministic correction. Show **Fix all (N)** beside the accordion toggle, including when the section is collapsed. The actions are separate keyboard stops. Use the same action placement when Needs review is the only section. Count eligible rows across the entire upload, including other pages. Hide the bulk action when the count reaches zero.
+2. Run the same server-side rules for both actions. Show a progress state, then refresh counts, filters, and pagination. Move each repaired row that becomes create, update, or unchanged to **Ready data**. Add a **Fixed by system** badge beside its normal import outcome. Keep changes and reasons in the expandable row detail, for example `Student → student`. Preserve this detail in the applied report for the lifetime of the upload.
+3. Make the result visible even when Ready data is collapsed. For example, show **12 fixed · 3 need input** with a **View fixed rows** action. If a row still needs input, show the remaining reason next to the relevant field. Keep the operator in context when a row leaves an active filter or the current page becomes empty.
+4. Offer **Edit here** for missing or ambiguous field values, with the current value and allowed choices where available. Validate in the same preview and label successful edits **Edited in preview**. For role conflicts, let the operator open a group containing all rows for that enrolment and see each row's role. Keep file replacement and the existing post-apply rejects download as fallbacks.
+5. Offer **Undo last repair** for the latest row or batch operation before apply. Revalidate after undo and refresh the report. The operator still explicitly chooses **Apply import** after reviewing the updated preview.
+
+## Proposed repair rules
+
+| Issue | Automatic action | When the operator needs to act |
+| --- | --- | --- |
+| `missing_field` for role or status | Lowercase an ASCII case variant that becomes an exact allowed value, such as `Student → student` or `ACTIVE → active`. | For blanks, unknown tokens, and other required fields, show inline input. Supply allowed roles and statuses in a selector. |
+| `bad_date` | Replace a single space between an otherwise valid ISO date and local time with `T`. Run the existing strict Auckland parser on the result. | For ambiguous formats, impossible dates, daylight-saving gaps or overlaps, and offset-bearing input, show the affected field and required local format. |
+| `invalid_email` | Use the existing trim and lowercase validation. | Ask for the correct address inline. Domain spelling and local-part changes can select a different person. |
+| `ends_before_start` | Present the start and end together. | Let the operator correct either value. The source does not establish which value is wrong. |
+| `role_conflict_in_file` | Show the related rows and their roles together. | Keep the group in review. A follow-up could offer an explicit choose-one-row flow for the entire enrolment identity. Choosing the winning row can change role, dates, and status. |
+| `duplicate_in_file` or `stale_source` | Explain which rule caused the skip and keep the current import decision. | Usually no action is required. A legitimate newer version can come from an updated source. Keep these visible as skipped and outside the Fix all count. |
+| Invalid header or malformed CSV | Use the upload-level diagnosis and point to the missing column or malformed record when available. | Replace the source file. These errors occur before a row-level preview exists. |
+
+For an eligible row, evaluate all deterministic rules together. Save an automatic repair only when the resulting row passes both field validation and whole-file classification as ready. If accepting candidate repairs would introduce a new role conflict or change which previously ready row wins, leave those candidates for review with an explanation. Other independent candidates can succeed in the same batch. Retain all existing freshness and snapshot rules. A newly eligible snapshot must show its recalculated suspension targets before the operator confirms apply.
+
+## Design choices
+
+- **Format-only repair is the recommended first release.** It gives Fix all predictable results. Guessing emails, defaulting status or role, swapping dates, or promoting the latest duplicate could resolve more rows, with the risk of changing enrolment identity, access, or the source version chosen.
+- **Offer inline edits for individual fields in the first release.** For ambiguous data, a short input or selector costs less than editing and uploading the full file. A dedicated group resolution editor can follow once its effect on conflicting enrolments is agreed.
+- **Keep fixes in the upload preview.** Keep the original CSV and store proposed field changes server-side against the original data row number. Run the same import core over the effective values for preview, apply, and remaining rejects. This supports undo and keeps the original row numbers stable. An export of the corrected CSV can follow if operators need to bring corrections back to their source.
+
+## Implementation scope
+
+- `src/EnrolmentRow.php` defines the format corrections. `src/ImportPreview.php` applies overrides before validation and checks candidate identities against the file and database. `src/ImportRunner.php` passes the same effective inputs through preview and apply. The CLI still classifies the CSV it receives using the existing contract.
+- `src/ImportApi.php` and `src/ImportReport.php` expose eligibility, preview changes, and repair history. `src/ImportRepairs.php` stores candidate changes and the previous override set in SQLite. The same upload lock serializes repair, undo, and apply. A repair and its new report commit together and the previous preview survives a failed rebuild. Apply checks both the preview revision and the database fingerprint.
+- `web/src/features/enrolment-import/ImportWorkspace.tsx`, `import-api.ts`, the review components, and both catalogs under `web/src/i18n/` cover actions, progress, accessible feedback, and refreshed report state.
+- Use the existing SQLite staging and paginated report. Compute the bulk count and candidates on the server, stream or batch through the existing import path, and run one preview rebuild per bulk operation.
+- Record approved import semantics in `DECISIONS.md`, verification and evidence in this plan, and completed work in `CHANGELOG.md` and `AI_USAGE.md`.
+
+## Acceptance and verification
+
+1. On a mixed CSV, fix one eligible row and verify its original line number, before/after fields, badge, Ready data placement, and counts. Fix all across multiple review pages and confirm the count reflects the full upload. Undo and check restored values and counts.
+2. Submit inline edits for a missing value and an invalid value. Verify corrected values reach the applied report and database only after explicit apply. Verify that ambiguous input, repeated requests, processing failures, and stale preview revisions leave a consistent result.
+3. Test role conflicts, normalization that reveals a conflict or changes which duplicate wins, stale source including equal timestamps, invalid dates, Auckland daylight-saving gaps and overlaps, and a row with several issues. Compare preview, stored results, and remaining rejects. Verify original CLI dry-run reason codes and row numbering.
+4. Validate snapshot suspension blocking before repair and the updated candidate list and confirmation after repair. Simulate a stored-data change before apply and concurrent repair, undo, and apply requests.
+5. Run the documented CLI, PostgreSQL, HTTP, web build, and localization checks. Include a synthetic 200,000-row upload with eligible rows across pages. Verify the current PHP memory limit and an operable progress state if recomputing the preview takes time.
+6. Check mixed, single-section, filtered, and collapsed views on desktop and mobile in both languages. Test keyboard focus when a row moves, the action beside a collapsed accordion, and announcements for repair results.
+
+## Final review
+
+Local verification used the feature branch based on `cc2c48c` and the isolated `enrolment-import-repair` Compose stack on port 5197. The checks cover the [product decisions](../../DECISIONS.md), [PR standards](../PR_REVIEW.md), and [documented checks](../../README.md#run-checks).
+
+| Check | Result |
+| --- | --- |
+| `php tests/preview.php` and PHP syntax checks | Passed the sample CSV, strict Auckland timestamp rules, malformed inputs, and syntax checks. |
+| `docker compose -p enrolment-import-repair exec -T api php tests/postgres-preview.php` | Passed the exact CLI output, read-only dry-run, stored versions, concurrent writers, rollback, and snapshot checks. |
+| `node tests/http.mjs http://127.0.0.1:5197 --large` | Passed 200,000-row preview, Fix all, and apply with the configured 128 MB PHP limit. Also passed cross-page eligibility, related role conflicts, undo, inline edits, remaining rejects, concurrent operations, stale data and revisions, and recalculated snapshot confirmation. |
+| `npm run build` in `web/` | Passed localization, TypeScript, and the production build. |
+| Chromium against the isolated stack | Passed desktop at 1440 × 900 in English and light mode and mobile at 390 × 844 in Indonesian and dark mode. Desktop checks exercised keyboard activation of Fix all with the accordion collapsed, focus after a row moved, detail values, the corrected-row filter, undo, inline edit, related roles, and apply. Mobile checks exercised the all-review and all-ready layouts, Fix all, undo, and horizontal overflow. |
+
+Test-server QA is pending.

@@ -4,6 +4,13 @@ Notable changes to Enrolment Sync are documented here. Timestamps use WITA (UTC+
 
 ## [Unreleased]
 
+### 2026-12-16 09:05 WITA — CSV corrections in the import preview
+
+#### Added
+
+- Added Fix and Fix all for eligible CSV formatting issues, inline field edits, and an action to undo the last correction.
+- Moved corrected rows that pass validation to Ready data with correction details. Grouped related role conflicts and retained corrections in the applied report and remaining rejected rows.
+
 ### 2026-12-16 08:35 WITA — Import preview accordion spacing
 
 #### Fixed

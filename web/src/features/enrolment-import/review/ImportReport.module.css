@@ -104,6 +104,11 @@
   gap: 8px;
 }
 .previewGroup { flex: none; border-top: 1px solid var(--line); }
+.groupHeader { display: flex; align-items: center; gap: 8px; }
+.groupHeader h2 { flex: 1; min-width: 0; }
+.groupHeader > button { flex: none; }
+.repairNotice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
+.repairNotice p { margin: 0; color: var(--muted); }
 .groupToggle {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -160,6 +165,13 @@
 .badge.create, .badge.update { background: var(--success-bg); color: var(--success); }
 .badge.skip { background: var(--warning-bg); color: var(--warning); }
 .badge.conflict { background: var(--danger-bg); color: var(--danger); }
+.rowBadges { display: grid; justify-items: start; gap: 4px; }
+.repairBadge { background: var(--tint); color: var(--accent); }
+.rowRepair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.rowRepair details[open] { flex-basis: 100%; }
+.editField { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.editField label { display: grid; min-width: 110px; flex: 1; gap: 3px; }
+.editField input, .editField select { width: 100%; min-width: 0; }
 .rowChanges summary { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--accent); }
 .rowChanges summary::-webkit-details-marker { display: none; }
 .rowChanges dl { display: grid; gap: 4px; margin: 5px 0 0; }
